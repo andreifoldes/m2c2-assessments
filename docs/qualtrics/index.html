@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-qualtrics" data-has-hydrated="false">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="Docusaurus v3.10.2">
+<title data-rh="true">Run tasks in Qualtrics | m2c2-assessments</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Run tasks in Qualtrics | m2c2-assessments"><meta data-rh="true" name="description" content="You can put any task on this site into a Qualtrics survey without writing code. A web page builds a .qsf survey file, and you import that file into Qualtrics."><meta data-rh="true" property="og:description" content="You can put any task on this site into a Qualtrics survey without writing code. A web page builds a .qsf survey file, and you import that file into Qualtrics."><link data-rh="true" rel="canonical" href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics"><link data-rh="true" rel="alternate" href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics" hreflang="en"><link data-rh="true" rel="alternate" href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Run tasks in Qualtrics","item":"https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics"}]}</script><link rel="stylesheet" href="/m2c2-assessments/docs/assets/css/styles.f371aa39.css">
+<script src="/m2c2-assessments/docs/assets/js/runtime~main.6bae20b0.js" defer="defer"></script>
+<script src="/m2c2-assessments/docs/assets/js/main.2a8180c6.js" defer="defer"></script>
+</head>
+<body>
+<svg style="display: none;"><defs>
+<symbol id="theme-svg-external-link" viewBox="0 0 24 24"><path fill="currentColor" d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>!function(){var t=function(){try{return new URLSearchParams(window.location.search).get("docusaurus-theme")}catch(t){}}()||function(){try{return window.localStorage.getItem("theme")}catch(t){}}();document.documentElement.setAttribute("data-theme",t||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")),document.documentElement.setAttribute("data-theme-choice",t||"system")}(),function(){try{const c=new URLSearchParams(window.location.search).entries();for(var[t,e]of c)if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id="__docusaurus"><div role="region" aria-label="Skip to main content"><a class="skipToContent_fXgn" href="#__docusaurus_skipToContent_fallback">Skip to main content</a></div><nav aria-label="Main" class="theme-layout-navbar navbar navbar--fixed-top"><div class="navbar__inner"><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded="false" class="navbar__toggle clean-btn" type="button"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"></path></svg></button><a class="navbar__brand" href="/m2c2-assessments/docs/"><b class="navbar__title text--truncate">m2c2-assessments</b></a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><a href="https://andreifoldes.github.io/m2c2-assessments/" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link">Launch page<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><a href="https://github.com/andreifoldes/m2c2-assessments" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><div class="toggle_vylO colorModeToggle_DEke"><button class="clean-btn toggleButton_gllP toggleButtonDisabled_aARS" type="button" disabled="" title="system mode" aria-label="Switch between dark and light mode (currently system mode)"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP lightToggleIcon_pyhR"><path fill="currentColor" d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP darkToggleIcon_wfgR"><path fill="currentColor" d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP systemToggleIcon_QzmC"><path fill="currentColor" d="m12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9zm4.95-13.95c1.313 1.313 2.05 3.093 2.05 4.95s-0.738 3.637-2.05 4.95c-1.313 1.313-3.093 2.05-4.95 2.05v-14c1.857 0 3.637 0.737 4.95 2.05z"></path></svg></button></div><div class="navbarSearchContainer_Bca1"></div></div></div><div role="presentation" class="navbar-sidebar__backdrop"></div></nav><div id="__docusaurus_skipToContent_fallback" class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class="docsWrapper_hBAB"><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type="button"></button><div class="docRoot_UBD9"><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class="sidebarViewport_aRkj"><div class="sidebar_njMd"><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SIkG"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/m2c2-assessments/docs/"><span class="linkLabel_WmDU">Overview</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/m2c2-assessments/docs/common-parameters"><span class="linkLabel_WmDU">Common parameters</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link menu__link--active" aria-current="page" href="/m2c2-assessments/docs/qualtrics"><span class="linkLabel_WmDU">Run tasks in Qualtrics</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret" role="button" aria-expanded="true" href="/m2c2-assessments/docs/tasks/pvt-ba"><span class="categoryLinkLabel_W154">Tasks</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/pvt-ba"><span class="linkLabel_WmDU">PVT-BA</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/sart2"><span class="linkLabel_WmDU">SART2</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/prices"><span class="linkLabel_WmDU">Prices</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/fname"><span class="linkLabel_WmDU">FNAME</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/fname-pairs"><span class="linkLabel_WmDU">FNAME-Pairs</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/mvlt"><span class="linkLabel_WmDU">mVLT</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/visual-search"><span class="linkLabel_WmDU">Visual Search</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/symbol-search"><span class="linkLabel_WmDU">Symbol Search</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/color-dots"><span class="linkLabel_WmDU">Color Dots</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/grid-memory"><span class="linkLabel_WmDU">Grid Memory</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/m2c2-assessments/docs/tasks/color-shapes"><span class="linkLabel_WmDU">Color Shapes</span></a></li></ul></li></ul></nav></div></div></aside><main class="docMainContainer_TBSr"><div class="container padding-top--md padding-bottom--lg"><div class="row"><div class="col docItemCol_VOVn"><div class="docItemContainer_Djhp"><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label="Breadcrumbs"><ul class="breadcrumbs"><li class="breadcrumbs__item"><a aria-label="Home page" class="breadcrumbs__link" href="/m2c2-assessments/docs/"><svg viewBox="0 0 24 24" class="breadcrumbHomeIcon_YNFT"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill="currentColor"></path></svg></a></li><li class="breadcrumbs__item breadcrumbs__item--active"><span class="breadcrumbs__link">Run tasks in Qualtrics</span></li></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type="button" class="clean-btn tocCollapsibleButton_TO0P">On this page</button></div><div class="theme-doc-markdown markdown"><header><h1>Run tasks in Qualtrics</h1></header>
+<p>You can put any task on this site into a Qualtrics survey without writing code. A web page builds a <code>.qsf</code> survey file, and you import that file into Qualtrics.</p>
+<p>This follows the <a href="https://github.com/m2c2-project/qualtrics-qsf-generator" target="_blank" rel="noopener noreferrer" class="">m2c2-project Qualtrics QSF Generator</a>. <strong>Use the extended edition linked below</strong>: the original only offers Symbol Search, Grid Memory, Color Dots and Color Shapes.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="before-you-start">Before you start<a href="#before-you-start" class="hash-link" aria-label="Direct link to Before you start" title="Direct link to Before you start" translate="no">​</a></h2>
+<ul>
+<li class="">Your Qualtrics licence must allow JavaScript in questions. Free accounts do not.</li>
+<li class=""><strong>Test every survey in your own Qualtrics account before recruiting.</strong> The repository&#x27;s tests run the survey code against a stand-in for Qualtrics, not Qualtrics itself.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-build-the-survey-file">1. Build the survey file<a href="#1-build-the-survey-file" class="hash-link" aria-label="Direct link to 1. Build the survey file" title="Direct link to 1. Build the survey file" translate="no">​</a></h2>
+<ol>
+<li class="">Open the <strong><a href="https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html" target="_blank" rel="noopener noreferrer" class="">QSF generator</a></strong>.</li>
+<li class="">Enter a number for each task you want. <code>0</code> leaves a task out. The custom tasks start at <code>0</code>.</li>
+<li class="">Drag tasks into the order participants should see them.</li>
+<li class="">Add any extra parameters as <code>key=value</code> pairs, separated by commas.</li>
+<li class="">Enter a <strong>Study ID</strong>.</li>
+<li class="">Tick <strong>Auto Next/Submit</strong> (recommended), so the survey advances when a task ends.</li>
+<li class="">Choose a <strong>Language</strong>. It applies to the four m2c2kit tasks only.</li>
+<li class="">Leave <strong>Hosted tasks base URL</strong> as it is, unless you host your own copy (see <a href="#freeze-the-task-version" class="">Freeze the task version</a>).</li>
+<li class="">Click <strong>Generate Qualtrics QSF File</strong>, then download the file.</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-the-number-means">What the number means<a href="#what-the-number-means" class="hash-link" aria-label="Direct link to What the number means" title="Direct link to What the number means" translate="no">​</a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Task</th><th>The number is</th><th>Suggested</th></tr></thead><tbody><tr><td>Symbol Search</td><td>number of trials</td><td>20</td></tr><tr><td>Grid Memory</td><td>number of trials</td><td>4</td></tr><tr><td>Color Dots</td><td>number of trials</td><td>5</td></tr><tr><td>Color Shapes</td><td>number of trials (even)</td><td>12</td></tr><tr><td>PVT-BA</td><td>data fields to reserve. The task is adaptive, so this does not change its length</td><td>150</td></tr><tr><td>SART2</td><td><code>test_trials</code></td><td>72</td></tr><tr><td>Visual Search</td><td><code>number_of_trials</code></td><td>20</td></tr><tr><td>Prices</td><td><code>number_of_items</code> (39 at most)</td><td>10</td></tr><tr><td>FNAME</td><td><code>number_of_pairs</code> (40 at most)</td><td>6</td></tr><tr><td>FNAME-Pairs</td><td><code>subset_size</code>, used when <code>phase=delayed</code></td><td>20</td></tr><tr><td>mVLT</td><td><code>number_of_trials</code> (study–recognition cycles)</td><td>3</td></tr></tbody></table>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="extra-parameters">Extra parameters<a href="#extra-parameters" class="hash-link" aria-label="Direct link to Extra parameters" title="Direct link to Extra parameters" translate="no">​</a></h3>
+<p>For custom tasks, use the parameter names from each task&#x27;s page. For example:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Task</th><th>Text area</th></tr></thead><tbody><tr><td>PVT-BA</td><td><code>tutorial=false,max_duration_seconds=120</code></td></tr><tr><td>SART2</td><td><code>device=mobile,skippable_instructions=true</code></td></tr><tr><td>Prices</td><td><code>locale=en-GB,currency=GBP</code></td></tr><tr><td>mVLT</td><td><code>word_list_index=2</code></td></tr><tr><td>FNAME-Pairs, evening</td><td><code>phase=learning,list=2,stimuli_base_url=https://your-host/secret-path/</code></td></tr><tr><td>FNAME-Pairs, morning</td><td><code>phase=delayed,list=2,stimuli_base_url=https://your-host/secret-path/</code></td></tr></tbody></table>
+<ul>
+<li class=""><strong>A value cannot contain a comma or <code>=</code>.</strong> So <code>used_item_prices</code>, and <code>excluded_items</code> with more than one item, do not work here.</li>
+<li class=""><strong>FNAME-Pairs needs your own image host.</strong> The generator will not build without <code>stimuli_base_url</code>. See <a class="" href="/m2c2-assessments/docs/tasks/fname-pairs">FNAME-Pairs</a>.</li>
+<li class=""><strong>Parameters are fixed for each survey.</strong> For two phases or several word lists, generate one survey for each.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-import-into-qualtrics">2. Import into Qualtrics<a href="#2-import-into-qualtrics" class="hash-link" aria-label="Direct link to 2. Import into Qualtrics" title="Direct link to 2. Import into Qualtrics" translate="no">​</a></h2>
+<ol>
+<li class="">In Qualtrics, choose <strong>Create a new project</strong>, then <strong>Survey</strong>, then <strong>Get Started</strong>.</li>
+<li class="">Name the project.</li>
+<li class="">In the dropdown, choose <strong>Import a QSF file</strong> and select your file.</li>
+<li class="">Click <strong>Create Project</strong>.</li>
+</ol>
+<p>Do not edit, move or delete the questions the file creates. The first question on each page runs the task; the text questions after it store the data. Add your own questions in <strong>separate blocks</strong> before or after.</p>
+<p>In <strong>Survey Flow</strong>, keep the embedded data element above the task block.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-identify-participants">3. Identify participants<a href="#3-identify-participants" class="hash-link" aria-label="Direct link to 3. Identify participants" title="Direct link to 3. Identify participants" translate="no">​</a></h2>
+<p>The survey reads four optional values: <code>M2C2_PARTICIPANT_ID</code>, <code>M2C2_SESSION_ID</code>, <code>M2C2_GROUP_ID</code> and <code>M2C2_WAVE_ID</code>. Supply them in either way:</p>
+<ul>
+<li class=""><strong>Contact list:</strong> add columns with those names.</li>
+<li class=""><strong>Anonymous link:</strong> append them to the URL:</li>
+</ul>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#bfc7d5;--prism-background-color:#292d3e"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#bfc7d5;background-color:#292d3e"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#bfc7d5"><span class="token plain">https://YOURORG.qualtrics.com/jfe/form/SV_XXXX?M2C2_PARTICIPANT_ID=P001&amp;M2C2_SESSION_ID=1</span><br></div></code></pre></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-test-then-publish">4. Test, then publish<a href="#4-test-then-publish" class="hash-link" aria-label="Direct link to 4. Test, then publish" title="Direct link to 4. Test, then publish" translate="no">​</a></h2>
+<ol>
+<li class="">Preview the survey and complete every task, on the phones or computers participants will use.</li>
+<li class="">Download the responses and check that the data fields are filled.</li>
+<li class="">In <strong>Survey Flow</strong>, change <code>__js_M2C2_DEBUG</code> to <code>FALSE</code>. This hides the data fields from participants.</li>
+<li class="">Publish.</li>
+</ol>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="find-your-data">Find your data<a href="#find-your-data" class="hash-link" aria-label="Direct link to Find your data" title="Direct link to Find your data" translate="no">​</a></h2>
+<p>Results are saved in your Qualtrics responses. In the export, the columns are named <code>Q2</code>, <code>Q3</code> and so on; the second header row gives each column&#x27;s field name.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Field name</th><th>Contents</th></tr></thead><tbody><tr><td><code>M2C2_ASSESSMENT_00_TRIAL_DATA_000</code></td><td>First trial of the first task, as JSON</td></tr><tr><td><code>M2C2_ASSESSMENT_00_SCORING_DATA_000</code></td><td>Summary for the first task, as JSON</td></tr><tr><td><code>M2C2_ASSESSMENT_00_TRIAL_DATA_OVERFLOW_00</code> to <code>_04</code></td><td>Custom tasks only. JSON lists of any trials beyond the reserved fields</td></tr></tbody></table>
+<p><code>00</code> is the task&#x27;s position in the survey, starting at zero. Every trial also records <code>study_id</code>, <code>activity_name</code>, <code>participant_id</code>, <code>session_id</code>, <code>group</code>, <code>wave</code> and <code>qsf_gen_version</code>.</p>
+<p>The scoring field differs by kind of task. For custom tasks it holds the summary that task produces, plus <code>n_trials</code>.</p>
+<p><strong>Check the overflow fields.</strong> They should be empty. If they are not, join them to the other trials and reserve more fields next time. Qualtrics holds 20,000 characters per field, so the five overflow fields have a limit too: if you have fewer trial rows than <code>n_trials</code> in the scoring field, some were lost.</p>
+<p>A task&#x27;s data is saved only when the task finishes and the page is submitted. A participant who closes the page mid-task leaves no data for that task.</p>
+<p>If a custom task&#x27;s page is missing, or FNAME or FNAME-Pairs cannot load its images, the participant gets a button to continue and the scoring field records an <code>error</code>. Other failures, such as a lost connection mid-task, have no such button, so check this on your participants&#x27; devices.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="freeze-the-task-version">Freeze the task version<a href="#freeze-the-task-version" class="hash-link" aria-label="Direct link to Freeze the task version" title="Direct link to Freeze the task version" translate="no">​</a></h2>
+<p>The four m2c2kit tasks are pinned to fixed package versions. <strong>Custom tasks are not</strong>: Qualtrics loads whatever is deployed on this site, so an update during your study changes what participants see.</p>
+<p>To prevent this, fork the <a href="https://github.com/andreifoldes/m2c2-assessments" target="_blank" rel="noopener noreferrer" class="">repository</a>, turn on GitHub Pages for your fork (deploy from branch <code>main</code>, folder <code>/ (root)</code>), and enter its address in <strong>Hosted tasks base URL</strong>, ending in <code>/assessments/</code>. In an imported survey, the same setting is <code>__js_M2C2_HOSTED_BASE_URL</code> in Survey Flow.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="not-supported">Not supported<a href="#not-supported" class="hash-link" aria-label="Direct link to Not supported" title="Direct link to Not supported" translate="no">​</a></h2>
+<ul>
+<li class=""><strong><code>webcam</code>, <code>webgazer</code> and <code>light</code>:</strong> these save files on the participant&#x27;s device, not in Qualtrics, and browsers may block the camera inside a survey.</li>
+<li class=""><strong><code>token</code> and <code>callback_url</code>:</strong> not used. Qualtrics collects the results.</li>
+<li class=""><strong>Translation of custom tasks:</strong> they are in English whatever language you choose.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="for-maintainers">For maintainers<a href="#for-maintainers" class="hash-link" aria-label="Direct link to For maintainers" title="Direct link to For maintainers" translate="no">​</a></h2>
+<p><code>qualtrics/qsf-generator.html</code> is built from the unchanged upstream file in <code>qualtrics/upstream/</code> and the task list in <code>qualtrics/hosted-tasks.js</code>.</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#bfc7d5;--prism-background-color:#292d3e"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#bfc7d5;background-color:#292d3e"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#bfc7d5"><span class="token plain">npm run qualtrics:build                      # rebuild the generator</span><br></div><div class="token-line" style="color:#bfc7d5"><span class="token plain">npx playwright test tests/qualtrics.spec.ts  # run every task through a stand-in survey</span><br></div></code></pre></div></div>
+<p>To add a task: give its page an <code>embed=1</code> mode that posts <code>m2c2:complete</code> to the parent window, add an entry to <code>hosted-tasks.js</code>, rebuild, and add a test case.</p></div></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/m2c2-assessments/docs/common-parameters"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">Common parameters</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/m2c2-assessments/docs/tasks/pvt-ba"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">PVT-BA</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#before-you-start" class="table-of-contents__link toc-highlight">Before you start</a></li><li><a href="#1-build-the-survey-file" class="table-of-contents__link toc-highlight">1. Build the survey file</a><ul><li><a href="#what-the-number-means" class="table-of-contents__link toc-highlight">What the number means</a></li><li><a href="#extra-parameters" class="table-of-contents__link toc-highlight">Extra parameters</a></li></ul></li><li><a href="#2-import-into-qualtrics" class="table-of-contents__link toc-highlight">2. Import into Qualtrics</a></li><li><a href="#3-identify-participants" class="table-of-contents__link toc-highlight">3. Identify participants</a></li><li><a href="#4-test-then-publish" class="table-of-contents__link toc-highlight">4. Test, then publish</a></li><li><a href="#find-your-data" class="table-of-contents__link toc-highlight">Find your data</a></li><li><a href="#freeze-the-task-version" class="table-of-contents__link toc-highlight">Freeze the task version</a></li><li><a href="#not-supported" class="table-of-contents__link toc-highlight">Not supported</a></li><li><a href="#for-maintainers" class="table-of-contents__link toc-highlight">For maintainers</a></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="footer__bottom text--center"><div class="footer__copyright">Generated from task source code — do not edit pages by hand. Built with Docusaurus.</div></div></div></footer></div>
+</body>
+</html>
