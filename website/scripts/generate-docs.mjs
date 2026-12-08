@@ -23,6 +23,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const DOCS_DIR = path.join(__dirname, "..", "docs");
 
+// Qualtrics task registry, shared with the QSF generator.
+const HOSTED_QUALTRICS = vm.runInNewContext(
+  `${fs.readFileSync(path.join(REPO_ROOT, "qualtrics", "hosted-tasks.js"), "utf8")}\n;M2C2_HOSTED_TASKS`,
+);
+
 const warnings = [];
 const warn = (msg) => {
   warnings.push(msg);
@@ -201,6 +206,33 @@ function resolveTask(task) {
   };
 }
 
+/** "Use in Qualtrics" section of a task page. */
+function qualtricsSection(task) {
+  const out = ["## Use in Qualtrics", ""];
+  if (task.kind === "m2c2kit") {
+    out.push(
+      `Built into the [QSF generator](../qualtrics): enter the number of trials under **${task.title}**. ` +
+        "Qualtrics loads the npm package from jsDelivr at the version the upstream generator pins, not the copy deployed on this site.",
+    );
+  } else {
+    const entry = Object.values(HOSTED_QUALTRICS).find((t) => t.path === task.id);
+    if (!entry) {
+      warn(`${task.id}: no entry in qualtrics/hosted-tasks.js, so it cannot be used in Qualtrics`);
+      return [];
+    }
+    out.push(
+      `In the [QSF generator](../qualtrics), set the **${entry.name}** box to ${entry.suggested}. ` +
+        "Put other parameters from this page in the text area as comma-separated `key=value` pairs.",
+      "",
+      `- **The box sets:** ${entry.box}`,
+      `- **Data fields reserved:** ${entry.rowsNote}`,
+    );
+    if (entry.requires) out.push(`- **Required in the text area:** \`${entry.requires}=...\``);
+  }
+  out.push("");
+  return out;
+}
+
 // --------------------------------------------------------------------------
 // Markdown rendering
 // --------------------------------------------------------------------------
@@ -356,6 +388,8 @@ function renderTaskPage(task, position) {
     }
   }
 
+  out.push(...qualtricsSection(task));
+
   out.push("## Example URL commands");
   out.push("");
   out.push("```text");
@@ -470,6 +504,10 @@ function renderIndexPage(tasks) {
     "Without `token` and `callback_url`, tasks run in **debug mode** and display collected trial data on-screen at the end instead of submitting it.",
   );
   out.push("");
+  out.push("## Running tasks in Qualtrics");
+  out.push("");
+  out.push("Every task here can be put into a Qualtrics survey without writing code. See the [Qualtrics guide](qualtrics).");
+  out.push("");
   return out.join("\n");
 }
 
@@ -545,13 +583,15 @@ fs.rmSync(DOCS_DIR, { recursive: true, force: true });
 fs.mkdirSync(path.join(DOCS_DIR, "tasks"), { recursive: true });
 
 fs.writeFileSync(path.join(DOCS_DIR, "index.md"), renderIndexPage(tasks));
+// Hand-written guide, kept outside docs/ because that folder is regenerated.
+fs.copyFileSync(path.join(__dirname, "..", "content", "qualtrics.md"), path.join(DOCS_DIR, "qualtrics.md"));
 fs.writeFileSync(
   path.join(DOCS_DIR, "common-parameters.md"),
   renderCommonPage(tasks),
 );
 fs.writeFileSync(
   path.join(DOCS_DIR, "tasks", "_category_.json"),
-  JSON.stringify({ label: "Tasks", position: 3, collapsed: false }, null, 2),
+  JSON.stringify({ label: "Tasks", position: 4, collapsed: false }, null, 2),
 );
 
 tasks.forEach((task, i) => {

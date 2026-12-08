@@ -1,0 +1,133 @@
+---
+id: qualtrics
+title: Run tasks in Qualtrics
+sidebar_position: 3
+---
+
+# Run tasks in Qualtrics
+
+You can put any task on this site into a Qualtrics survey without writing code. A web page builds a `.qsf` survey file, and you import that file into Qualtrics.
+
+This follows the [m2c2-project Qualtrics QSF Generator](https://github.com/m2c2-project/qualtrics-qsf-generator). **Use the extended edition linked below**: the original only offers Symbol Search, Grid Memory, Color Dots and Color Shapes.
+
+## Before you start
+
+- Your Qualtrics licence must allow JavaScript in questions. Free accounts do not.
+- **Test every survey in your own Qualtrics account before recruiting.** The repository's tests run the survey code against a stand-in for Qualtrics, not Qualtrics itself.
+
+## 1. Build the survey file
+
+1. Open the **[QSF generator](https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html)**.
+2. Enter a number for each task you want. `0` leaves a task out. The custom tasks start at `0`.
+3. Drag tasks into the order participants should see them.
+4. Add any extra parameters as `key=value` pairs, separated by commas.
+5. Enter a **Study ID**.
+6. Tick **Auto Next/Submit** (recommended), so the survey advances when a task ends.
+7. Choose a **Language**. It applies to the four m2c2kit tasks only.
+8. Leave **Hosted tasks base URL** as it is, unless you host your own copy (see [Freeze the task version](#freeze-the-task-version)).
+9. Click **Generate Qualtrics QSF File**, then download the file.
+
+### What the number means
+
+| Task | The number is | Suggested |
+|---|---|---|
+| Symbol Search | number of trials | 20 |
+| Grid Memory | number of trials | 4 |
+| Color Dots | number of trials | 5 |
+| Color Shapes | number of trials (even) | 12 |
+| PVT-BA | data fields to reserve. The task is adaptive, so this does not change its length | 150 |
+| SART2 | `test_trials` | 72 |
+| Visual Search | `number_of_trials` | 20 |
+| Prices | `number_of_items` (39 at most) | 10 |
+| FNAME | `number_of_pairs` (40 at most) | 6 |
+| FNAME-Pairs | `subset_size`, used when `phase=delayed` | 20 |
+| mVLT | `number_of_trials` (study–recognition cycles) | 3 |
+
+### Extra parameters
+
+For custom tasks, use the parameter names from each task's page. For example:
+
+| Task | Text area |
+|---|---|
+| PVT-BA | `tutorial=false,max_duration_seconds=120` |
+| SART2 | `device=mobile,skippable_instructions=true` |
+| Prices | `locale=en-GB,currency=GBP` |
+| mVLT | `word_list_index=2` |
+| FNAME-Pairs, evening | `phase=learning,list=2,stimuli_base_url=https://your-host/secret-path/` |
+| FNAME-Pairs, morning | `phase=delayed,list=2,stimuli_base_url=https://your-host/secret-path/` |
+
+- **A value cannot contain a comma or `=`.** So `used_item_prices`, and `excluded_items` with more than one item, do not work here.
+- **FNAME-Pairs needs your own image host.** The generator will not build without `stimuli_base_url`. See [FNAME-Pairs](tasks/fname-pairs).
+- **Parameters are fixed for each survey.** For two phases or several word lists, generate one survey for each.
+
+## 2. Import into Qualtrics
+
+1. In Qualtrics, choose **Create a new project**, then **Survey**, then **Get Started**.
+2. Name the project.
+3. In the dropdown, choose **Import a QSF file** and select your file.
+4. Click **Create Project**.
+
+Do not edit, move or delete the questions the file creates. The first question on each page runs the task; the text questions after it store the data. Add your own questions in **separate blocks** before or after.
+
+In **Survey Flow**, keep the embedded data element above the task block.
+
+## 3. Identify participants
+
+The survey reads four optional values: `M2C2_PARTICIPANT_ID`, `M2C2_SESSION_ID`, `M2C2_GROUP_ID` and `M2C2_WAVE_ID`. Supply them in either way:
+
+- **Contact list:** add columns with those names.
+- **Anonymous link:** append them to the URL:
+
+```text
+https://YOURORG.qualtrics.com/jfe/form/SV_XXXX?M2C2_PARTICIPANT_ID=P001&M2C2_SESSION_ID=1
+```
+
+## 4. Test, then publish
+
+1. Preview the survey and complete every task, on the phones or computers participants will use.
+2. Download the responses and check that the data fields are filled.
+3. In **Survey Flow**, change `__js_M2C2_DEBUG` to `FALSE`. This hides the data fields from participants.
+4. Publish.
+
+## Find your data
+
+Results are saved in your Qualtrics responses. In the export, the columns are named `Q2`, `Q3` and so on; the second header row gives each column's field name.
+
+| Field name | Contents |
+|---|---|
+| `M2C2_ASSESSMENT_00_TRIAL_DATA_000` | First trial of the first task, as JSON |
+| `M2C2_ASSESSMENT_00_SCORING_DATA_000` | Summary for the first task, as JSON |
+| `M2C2_ASSESSMENT_00_TRIAL_DATA_OVERFLOW_00` to `_04` | Custom tasks only. JSON lists of any trials beyond the reserved fields |
+
+`00` is the task's position in the survey, starting at zero. Every trial also records `study_id`, `activity_name`, `participant_id`, `session_id`, `group`, `wave` and `qsf_gen_version`.
+
+The scoring field differs by kind of task. For custom tasks it holds the summary that task produces, plus `n_trials`.
+
+**Check the overflow fields.** They should be empty. If they are not, join them to the other trials and reserve more fields next time. Qualtrics holds 20,000 characters per field, so the five overflow fields have a limit too: if you have fewer trial rows than `n_trials` in the scoring field, some were lost.
+
+A task's data is saved only when the task finishes and the page is submitted. A participant who closes the page mid-task leaves no data for that task.
+
+If a custom task's page is missing, or FNAME or FNAME-Pairs cannot load its images, the participant gets a button to continue and the scoring field records an `error`. Other failures, such as a lost connection mid-task, have no such button, so check this on your participants' devices.
+
+## Freeze the task version
+
+The four m2c2kit tasks are pinned to fixed package versions. **Custom tasks are not**: Qualtrics loads whatever is deployed on this site, so an update during your study changes what participants see.
+
+To prevent this, fork the [repository](https://github.com/andreifoldes/m2c2-assessments), turn on GitHub Pages for your fork (deploy from branch `main`, folder `/ (root)`), and enter its address in **Hosted tasks base URL**, ending in `/assessments/`. In an imported survey, the same setting is `__js_M2C2_HOSTED_BASE_URL` in Survey Flow.
+
+## Not supported
+
+- **`webcam`, `webgazer` and `light`:** these save files on the participant's device, not in Qualtrics, and browsers may block the camera inside a survey.
+- **`token` and `callback_url`:** not used. Qualtrics collects the results.
+- **Translation of custom tasks:** they are in English whatever language you choose.
+
+## For maintainers
+
+`qualtrics/qsf-generator.html` is built from the unchanged upstream file in `qualtrics/upstream/` and the task list in `qualtrics/hosted-tasks.js`.
+
+```bash
+npm run qualtrics:build                      # rebuild the generator
+npx playwright test tests/qualtrics.spec.ts  # run every task through a stand-in survey
+```
+
+To add a task: give its page an `embed=1` mode that posts `m2c2:complete` to the parent window, add an entry to `hosted-tasks.js`, rebuild, and add a test case.

@@ -72,7 +72,7 @@ export const WRAPPER_PARAM_DOCS = {
     type: "string",
     default: "—",
     description:
-      "Set to `1` for embedded mode (e.g. an ESMira PWA iframe): on completion, results are posted to the parent window via `postMessage` instead of an HTTP callback.",
+      "Set to `1` for embedded mode (Qualtrics, or an ESMira PWA iframe): on completion, results are posted to the parent window via `postMessage` instead of an HTTP callback. The Qualtrics generator adds this for you.",
   },
   number_of_trials: {
     type: "integer",

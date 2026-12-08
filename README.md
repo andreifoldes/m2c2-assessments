@@ -19,6 +19,12 @@ Cognitive assessments hosted on GitHub Pages, built with [m2c2kit](https://githu
 | **FNAME-Pairs** | Face–name paired-associate memory for sleep-dependent consolidation — learn 20 CFD face–name pairs, immediate cued recall, delayed cued recall of a seeded subset | ~300 learning / ~120 delayed | [Ma, Correll & Wittenbrink, 2015](https://doi.org/10.3758/s13428-014-0532-5) (stimuli) — custom implementation | [Launch](https://andreifoldes.github.io/m2c2-assessments/assessments/fname-pairs/?show_end_screen=false) | [Launch](https://andreifoldes.github.io/m2c2-assessments/assessments/fname-pairs/?webcam=1&show_end_screen=false) | [Launch](https://andreifoldes.github.io/m2c2-assessments/assessments/fname-pairs/?webgazer=1&show_end_screen=false) |
 | **mVLT** | Mobile Verbal Learning Test — study 12 words, then YES/NO recognition with 3-trial learning curve | ~300 | [Moore et al., 2020](https://doi.org/10.1002/mpr.1859) — custom implementation | [Launch](https://andreifoldes.github.io/m2c2-assessments/assessments/mvlt/) | [Launch](https://andreifoldes.github.io/m2c2-assessments/assessments/mvlt/?webcam=1) | [Launch](https://andreifoldes.github.io/m2c2-assessments/assessments/mvlt/?webgazer=1) |
 
+## Run tasks in Qualtrics
+
+Open the [QSF generator](https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html), enter a number for each task you want, download the `.qsf` file, and import it into Qualtrics. It extends the [m2c2-project generator](https://github.com/m2c2-project/qualtrics-qsf-generator) so that the custom tasks here work as well as the four m2c2kit tasks.
+
+Read the **[Qualtrics guide](https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics)** before collecting data: it covers parameters, participant IDs, where the data goes, and how to freeze task versions during a study.
+
 ## Common URL Parameters
 
 These parameters are supported by **all** assessments:

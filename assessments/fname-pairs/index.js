@@ -45,6 +45,9 @@ if (!stimuliBaseUrl.endsWith("/")) {
 // ---------------------------------------------------------------------------
 
 function showFatalError(title, detail) {
+  if (params.get("embed") === "1" && window.parent !== window) {
+    window.parent.postMessage({ type: "m2c2:error", assessment: "fname-pairs", error: detail }, "*");
+  }
   document.body.innerHTML = `
     <div style="text-align:center;padding:40px;font-family:sans-serif;color:#c62828;">
       <h2>${title}</h2>
