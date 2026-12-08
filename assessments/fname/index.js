@@ -141,6 +141,12 @@ if (faceSource === "api") {
 
 const numPairs = parseInt(params.get("number_of_pairs") || "6", 10);
 if (facePool.length < numPairs) {
+  if (params.get("embed") === "1" && window.parent !== window) {
+    window.parent.postMessage(
+      { type: "m2c2:error", assessment: "fname", error: `Insufficient faces: ${facePool.length} < ${numPairs}` },
+      "*",
+    );
+  }
   document.body.innerHTML = `
     <div style="text-align:center;padding:40px;font-family:sans-serif;color:#c62828;">
       <h2>Loading Error</h2>
@@ -239,6 +245,32 @@ session.onEnd(async () => {
 
   if (webcamRecording && webcamModule) {
     await webcamModule.stopAndDownloadRecording(webcamRecording, "fname");
+  }
+
+  // Embedded mode (Qualtrics, ESMira PWA iframe): post results to the parent
+  // window so the host can capture them. No HTTP callback.
+  if (params.get("embed") === "1") {
+    try {
+      if (window.parent && window.parent !== window)
+        window.parent.postMessage(
+          {
+            type: "m2c2:complete",
+            assessment: "fname",
+            pid,
+            summary: {
+              inference_correct: allTrialData.filter((t) => t.phase === "inference" && t.is_correct).length,
+              inference_total: allTrialData.filter((t) => t.phase === "inference").length,
+              recognition_correct: allTrialData.filter((t) => t.phase === "recognition" && t.is_correct).length,
+              recognition_total: allTrialData.filter((t) => t.phase === "recognition").length,
+            },
+            data: { trials: allTrialData },
+          },
+          "*",
+        );
+    } catch (e) {
+      console.warn("[m2c2] parent postMessage failed", e);
+    }
+    return;
   }
 
   if (debugMode) {

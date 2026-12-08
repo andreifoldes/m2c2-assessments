@@ -207,6 +207,27 @@ session.onEnd(async () => {
 
   const summary = computeSummary(allTrialData);
 
+  // Embedded mode (Qualtrics, ESMira PWA iframe): post results to the parent
+  // window so the host can capture them. No HTTP callback.
+  if (params.get("embed") === "1") {
+    try {
+      if (window.parent && window.parent !== window)
+        window.parent.postMessage(
+          {
+            type: "m2c2:complete",
+            assessment: "mvlt",
+            pid,
+            summary,
+            data: { trials: allTrialData },
+          },
+          "*",
+        );
+    } catch (e) {
+      console.warn("[m2c2] parent postMessage failed", e);
+    }
+    return;
+  }
+
   if (debugMode) {
     console.log("[mVLT debug] all trial data:", {
       ...summary,
