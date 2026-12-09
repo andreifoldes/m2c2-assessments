@@ -250,13 +250,35 @@ function m2c2RunHosted(ctx) {
 }
 
 /** Size the data fields of hosted tasks before the QSF is assembled. */
+/**
+ * Color Shapes picks `number_of_different_colors_trials` of its trials to use new
+ * colours. With fewer trials than that it throws ("number of requested draws is
+ * greater than number of integers") and the task hangs on its loading spinner. So
+ * keep the setting within the trial count; half the trials is the stock ratio.
+ */
+function m2c2FitColorShapes(activity) {
+  const trials = m2c2Number(activity.trials, 0);
+  if (trials <= 0) return activity;
+  const key = "number_of_different_colors_trials";
+  const wanted = m2c2Number(m2c2ParseParams(activity.params)[key], 6);
+  if (wanted <= trials) return activity;
+  const kept = String(activity.params || "")
+    .split(",")
+    .filter(function (pair) {
+      return pair.trim() && pair.split("=")[0].trim() !== key;
+    });
+  kept.push(key + "=" + Math.floor(trials / 2));
+  return Object.assign({}, activity, { params: kept.join(",") });
+}
+
 function m2c2PrepareActivities(activities) {
   // Tasks that are not ticked have no trials: leave them out of the survey.
   return activities
     .filter(function (activity) {
       return m2c2Number(activity.trials, 0) > 0;
     })
-    .map(function (activity) {
+    .map(function (original) {
+    const activity = original.task === "COLOR_SHAPES" ? m2c2FitColorShapes(original) : original;
     const task = M2C2_HOSTED_TASKS[activity.task];
     const value = m2c2Number(activity.trials, 0);
     if (!task || value <= 0) return activity;
