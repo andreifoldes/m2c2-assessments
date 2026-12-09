@@ -1,0 +1,46 @@
+{
+  "COLOR_DOTS": {
+    "perTrial": 2000,
+    "shared": 1150
+  },
+  "COLOR_SHAPES": {
+    "perTrial": 2100,
+    "shared": 1150
+  },
+  "FNAME": {
+    "perTrial": 1350,
+    "shared": 1050
+  },
+  "FNAME_PAIRS": {
+    "perTrial": 1800,
+    "shared": 1050
+  },
+  "GRID_MEMORY": {
+    "perTrial": 2500,
+    "shared": 1150
+  },
+  "MVLT": {
+    "perTrial": 1350,
+    "shared": 1050
+  },
+  "PRICES": {
+    "perTrial": 1450,
+    "shared": 1050
+  },
+  "PVT_BA": {
+    "perTrial": 1400,
+    "shared": 1050
+  },
+  "SART2": {
+    "perTrial": 1350,
+    "shared": 1050
+  },
+  "SYMBOL_SEARCH": {
+    "perTrial": 1650,
+    "shared": 1150
+  },
+  "VISUAL_SEARCH": {
+    "perTrial": 1450,
+    "shared": 1050
+  }
+}
