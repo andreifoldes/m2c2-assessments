@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - "qualtrics/**"
+      - "!qualtrics/qsf-generator.html"
       - "assessments/**"
       - "dist/assessments/**"
       - "dist/modules/**"
@@ -24,6 +25,7 @@ on:
   pull_request:
     paths:
       - "qualtrics/**"
+      - "!qualtrics/qsf-generator.html"
       - "assessments/**"
       - "dist/assessments/**"
       - "dist/modules/**"

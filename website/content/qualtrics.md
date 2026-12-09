@@ -21,7 +21,7 @@ This follows the [m2c2-project Qualtrics QSF Generator](https://github.com/m2c2-
 2. **Tick the box** next to each task you want in the survey. The four m2c2kit tasks start ticked and the custom tasks start unticked. Unticked tasks are left out of the survey.
 3. Set the number next to each ticked task (see the table below). Ticking a box fills in a suggested number, and typing `0` unticks it again.
 4. Drag the tasks into the order participants should see them.
-5. Add any extra parameters as `key=value` pairs, separated by commas.
+5. To change how a task behaves, open **Parameters you can set** under it. The list shows every parameter the task accepts, with its default value and what it does. Click one to add it to the box, then change its value. In the box, parameters are `key=value` pairs separated by commas.
 6. Enter a **Study ID**.
 7. Tick **Auto Next/Submit** (recommended), so the survey advances when a task ends.
 8. Choose a **Language**. It applies to the four m2c2kit tasks only.
@@ -48,7 +48,7 @@ Below the download link, the page shows a **Set up your survey** panel for the t
 
 ### Extra parameters
 
-For custom tasks, use the parameter names from each task's page. For example:
+Each task's **Parameters you can set** list is built from the task's own code, so it matches what the task accepts. It leaves out what the page sets for you (the number of trials and, for the four m2c2kit tasks, the language) and what does not work in Qualtrics. The full descriptions are on each task's page. For example:
 
 | Task | Text area |
 |---|---|
@@ -126,11 +126,23 @@ To prevent this, fork the [repository](https://github.com/andreifoldes/m2c2-asse
 
 ## For maintainers
 
-`qualtrics/qsf-generator.html` is built from the unchanged upstream file in `qualtrics/upstream/` and the task list in `qualtrics/hosted-tasks.js`.
+`qualtrics/qsf-generator.html` is built from three things: the unchanged upstream file in `qualtrics/upstream/`, the task list in `qualtrics/hosted-tasks.js`, and the parameters read out of each task's source code (the same code that builds these docs). Do not edit it by hand.
+
+**It rebuilds itself.** The `qualtrics-generator` workflow runs whenever a task, its parameters, or anything in `qualtrics/` changes. On a pull request it checks the setup and says if the generator is out of date. On `main` it rebuilds the generator and commits it.
 
 ```bash
 npm run qualtrics:build                      # rebuild the generator
+npm run qualtrics:check                      # the same coverage check CI runs
 npx playwright test tests/qualtrics.spec.ts  # run every task through a stand-in survey
 ```
 
-To add a task: give its page an `embed=1` mode that posts `m2c2:complete` to the parent window, add an entry to `hosted-tasks.js`, rebuild, and add a test case.
+**When you extend a task's URL parameters,** nothing else is needed: add the parameter to the task's `defaultParameters` and to the list its `index.js` reads, and it appears in that task's **Parameters you can set** list after the next rebuild.
+
+**When you add a task,** the workflow fails until you:
+
+1. add it to `website/tasks.config.mjs` (this documents it);
+2. give its page an `embed=1` mode that posts `m2c2:complete` to the parent window (copy the block in `assessments/mvlt/index.js`);
+3. add an entry to `qualtrics/hosted-tasks.js`, saying which parameter the number box sets and how many data rows the task produces (it cannot be read from the code);
+4. add a case to `tests/qualtrics.spec.ts`.
+
+The check also fails if a task stops posting `m2c2:complete`, or if a parameter the generator relies on is renamed.

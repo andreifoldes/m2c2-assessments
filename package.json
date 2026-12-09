@@ -8,7 +8,8 @@
     "docs:start": "npm --prefix website run start",
     "docs:build": "npm --prefix website run build",
     "test:e2e": "playwright test",
-    "qualtrics:build": "node qualtrics/build-generator.mjs"
+    "qualtrics:build": "node qualtrics/build-generator.mjs",
+    "qualtrics:check": "node qualtrics/check-coverage.mjs"
   },
   "dependencies": {
     "@m2c2kit/assessment-color-dots": "^0.8",

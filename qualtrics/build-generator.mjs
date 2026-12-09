@@ -10,12 +10,14 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { buildParamHints } from "./param-hints.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
 
 const extension = read("hosted-tasks.js");
 const setupPanel = read("setup-panel.js");
+const paramHints = buildParamHints();
 const { tasks, baseUrl } = vm.runInNewContext(
   `${extension}\n;({ tasks: M2C2_HOSTED_TASKS, baseUrl: M2C2_HOSTED_DEFAULT_BASE_URL })`,
 );
@@ -73,7 +75,7 @@ edit(
         <div class="auto-next-container">`,
 );
 
-edit(`value="2026_03_25">`, `value="2026_03_25_hosted3">`);
+edit(`value="2026_03_25">`, `value="2026_03_25_hosted4">`);
 
 // Upstream moves tasks with 0 trials to the bottom and says so in a dialog.
 // Tasks that are not ticked are now left out of the survey instead
@@ -95,7 +97,13 @@ edit(
 
 edit(
   "        .task-name-container {",
-  `        .task-list li { width: 650px; }
+  `        .task-list li { width: 700px; flex-wrap: wrap; }
+        .param-hints { flex: 0 0 100%; margin-top: 8px; font-size: 0.85em; cursor: default; }
+        .param-hints summary { cursor: pointer; color: #1a4d8f; }
+        .param-hints p { margin: 6px 0; color: #555; }
+        .param-hint { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; }
+        .param-hint button { flex: 0 0 250px; text-align: left; font-family: monospace; font-size: 0.95em; cursor: pointer; overflow-wrap: anywhere; }
+        .task-list li .param-hint span { width: auto; flex: 1; color: #444; }
         .task-list li input.task-include {
             width: auto;
             margin: 0 14px 0 0;
@@ -128,7 +136,7 @@ edit(
 );
 edit(
   "        .task-name-container {",
-  `        #m2c2Setup { width: 650px; margin: 20px 0; }
+  `        #m2c2Setup { width: 700px; margin: 20px 0; }
         #m2c2Setup h2 { margin-bottom: 4px; }
         #m2c2Setup h3 { margin: 18px 0 6px; }
         .m2c2-setup-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
@@ -145,9 +153,61 @@ if (extension.includes("</script") || setupPanel.includes("</script")) {
 // One tick box per task. Ticking restores a sensible number of trials,
 // unticking sets it to 0 (the task is then left out), and typing a number
 // ticks or unticks the box to match.
+const hintData = JSON.stringify(paramHints).replace(/</g, "\\u003c");
 const tickBoxes = `    <script>
+        // Parameters each task accepts, read from the task sources by qualtrics/param-hints.mjs.
+        const M2C2_PARAM_HINTS = ${hintData};
+
+        function m2c2AddParameter(area, name, value) {
+            const entries = area.value.split(',').filter(function (e) { return e.trim() !== ''; });
+            const entry = name + '=' + value;
+            const at = entries.findIndex(function (e) { return e.trim().indexOf(name + '=') === 0; });
+            if (at === -1) entries.push(entry); else entries[at] = entry;
+            area.value = entries.join(',');
+            area.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function m2c2HintList(row) {
+            const hints = M2C2_PARAM_HINTS[row.dataset.task] || [];
+            const area = row.querySelector('textarea');
+            if (hints.length === 0) return;
+
+            const example = hints.find(function (h) { return !h.required; });
+            if (example && area.value === '' && area.placeholder === 'Additional Parameters') {
+                area.placeholder = 'Additional Parameters, e.g. ' + example.name + '=' + example.default;
+            }
+
+            const details = document.createElement('details');
+            details.className = 'param-hints';
+            const summary = document.createElement('summary');
+            summary.textContent = 'Parameters you can set (' + hints.length + ')';
+            details.appendChild(summary);
+            const note = document.createElement('p');
+            note.textContent = 'Click one to add it to the box with its default value, then change the value. Separate parameters with commas.';
+            details.appendChild(note);
+
+            hints.forEach(function (hint) {
+                const value = hint.required ? 'https://your-host/path/' : hint.default;
+                const line = document.createElement('div');
+                line.className = 'param-hint';
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.textContent = hint.name + '=' + (hint.required ? '...' : hint.default);
+                add.title = 'Add ' + hint.name + ' to the box';
+                add.addEventListener('click', function () { m2c2AddParameter(area, hint.name, value); });
+                const text = document.createElement('span');
+                text.textContent = (hint.required ? 'Required. ' : '') +
+                    (hint.options ? 'One of: ' + hint.options.join(', ') + '. ' : '') + hint.description;
+                line.appendChild(add);
+                line.appendChild(text);
+                details.appendChild(line);
+            });
+            row.appendChild(details);
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('#sortableTasks li').forEach(function (row) {
+                m2c2HintList(row);
                 const number = row.querySelector('input[type="number"]');
                 const hosted = M2C2_HOSTED_TASKS[row.dataset.task];
                 number.dataset.suggested = Number(number.value) > 0 ? number.value : String(hosted ? hosted.suggested : 10);
