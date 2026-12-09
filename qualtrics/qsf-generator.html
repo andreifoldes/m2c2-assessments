@@ -86,6 +86,14 @@
             width: 150px;
         }
 
+        .task-list li { width: 650px; }
+        .task-list li input.task-include {
+            width: auto;
+            margin: 0 14px 0 0;
+            transform: scale(1.4);
+            cursor: pointer;
+        }
+        .task-list li.task-off { opacity: 0.55; }
         .task-name-container {
             display: flex;
             flex-direction: column;
@@ -132,7 +140,7 @@
     <p class="instructions"><strong>Extended edition</strong> for
     <a href="https://github.com/andreifoldes/m2c2-assessments">m2c2-assessments</a>, based on the
     <a href="https://github.com/m2c2-project/qualtrics-qsf-generator">m2c2-project generator</a> (MIT).
-    The tasks marked <em>hosted page</em> are off (0) until you enter a number.
+    Tick the tasks you want in your survey. The tasks marked <em>hosted page</em> start unticked.
     See the <a href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics">Qualtrics guide</a>.</p>
     <div class="instructions">
         <h3>About This QSF Qualtrics Generator</h3>
@@ -283,7 +291,7 @@
                 </div>
                 <div>
                     <input type="number" id="PVT_BA" name="PVT_BA" required min="0" value="0">
-                    <label for="PVT_BA" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 150<br>data rows to reserve (the task is adaptive, so this does not change its length)</label>
+                    <label for="PVT_BA" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 150<br>data rows to reserve (the task is adaptive, so this does not change its length)</label>
                 </div>
                 <textarea id="PVT_BA_PARAMS" name="PVT_BA_PARAMS" rows="4" cols="50"
                     placeholder="Additional Parameters"></textarea>
@@ -295,7 +303,7 @@
                 </div>
                 <div>
                     <input type="number" id="SART2" name="SART2" required min="0" value="0">
-                    <label for="SART2" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 72<br>test_trials</label>
+                    <label for="SART2" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 72<br>test_trials</label>
                 </div>
                 <textarea id="SART2_PARAMS" name="SART2_PARAMS" rows="4" cols="50"
                     placeholder="Additional Parameters"></textarea>
@@ -307,7 +315,7 @@
                 </div>
                 <div>
                     <input type="number" id="VISUAL_SEARCH" name="VISUAL_SEARCH" required min="0" value="0">
-                    <label for="VISUAL_SEARCH" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 20<br>number_of_trials</label>
+                    <label for="VISUAL_SEARCH" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 20<br>number_of_trials</label>
                 </div>
                 <textarea id="VISUAL_SEARCH_PARAMS" name="VISUAL_SEARCH_PARAMS" rows="4" cols="50"
                     placeholder="Additional Parameters"></textarea>
@@ -319,7 +327,7 @@
                 </div>
                 <div>
                     <input type="number" id="PRICES" name="PRICES" required min="0" value="0">
-                    <label for="PRICES" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 10<br>number_of_items</label>
+                    <label for="PRICES" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 10<br>number_of_items</label>
                 </div>
                 <textarea id="PRICES_PARAMS" name="PRICES_PARAMS" rows="4" cols="50"
                     placeholder="Additional Parameters"></textarea>
@@ -331,7 +339,7 @@
                 </div>
                 <div>
                     <input type="number" id="FNAME" name="FNAME" required min="0" value="0">
-                    <label for="FNAME" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 6<br>number_of_pairs</label>
+                    <label for="FNAME" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 6<br>number_of_pairs</label>
                 </div>
                 <textarea id="FNAME_PARAMS" name="FNAME_PARAMS" rows="4" cols="50"
                     placeholder="Additional Parameters"></textarea>
@@ -343,7 +351,7 @@
                 </div>
                 <div>
                     <input type="number" id="FNAME_PAIRS" name="FNAME_PAIRS" required min="0" value="0">
-                    <label for="FNAME_PAIRS" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 20<br>subset_size (pairs tested when phase=delayed; learning always uses 20)</label>
+                    <label for="FNAME_PAIRS" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 20<br>subset_size (pairs tested when phase=delayed; learning always uses 20)</label>
                 </div>
                 <textarea id="FNAME_PAIRS_PARAMS" name="FNAME_PAIRS_PARAMS" rows="4" cols="50"
                     placeholder="stimuli_base_url=https://your-host/path/ (required)"></textarea>
@@ -355,7 +363,7 @@
                 </div>
                 <div>
                     <input type="number" id="MVLT" name="MVLT" required min="0" value="0">
-                    <label for="MVLT" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try 3<br>number_of_trials (study-recognition cycles)</label>
+                    <label for="MVLT" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 3<br>number_of_trials (study-recognition cycles)</label>
                 </div>
                 <textarea id="MVLT_PARAMS" name="MVLT_PARAMS" rows="4" cols="50"
                     placeholder="Additional Parameters"></textarea>
@@ -366,7 +374,7 @@
         <div class="inline-input-container">
             <label for="m2c2QSFGenVersion">QSF Generator Version</label>
             &nbsp;
-            <input type="text" id="m2c2QSFGenVersion" name="m2c2QSFGenVersion" required disabled value="2026_03_25_hosted1">
+            <input type="text" id="m2c2QSFGenVersion" name="m2c2QSFGenVersion" required disabled value="2026_03_25_hosted2">
         </div>
         <div class="inline-input-container">
             <label for="studyId">Study ID</label>
@@ -656,7 +664,12 @@ function m2c2RunHosted(ctx) {
 
 /** Size the data fields of hosted tasks before the QSF is assembled. */
 function m2c2PrepareActivities(activities) {
-  return activities.map(function (activity) {
+  // Tasks that are not ticked have no trials: leave them out of the survey.
+  return activities
+    .filter(function (activity) {
+      return m2c2Number(activity.trials, 0) > 0;
+    })
+    .map(function (activity) {
     const task = M2C2_HOSTED_TASKS[activity.task];
     const value = m2c2Number(activity.trials, 0);
     if (!task || value <= 0) return activity;
@@ -795,6 +808,39 @@ function m2c2ExtendQSF(qsf, activities, baseUrl) {
   return qsf;
 }
     </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('#sortableTasks li').forEach(function (row) {
+                const number = row.querySelector('input[type="number"]');
+                const hosted = M2C2_HOSTED_TASKS[row.dataset.task];
+                number.dataset.suggested = Number(number.value) > 0 ? number.value : String(hosted ? hosted.suggested : 10);
+
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.className = 'task-include';
+                box.title = 'Include this task in the survey';
+                box.setAttribute('aria-label', 'Include ' + row.querySelector('span').textContent);
+                box.checked = Number(number.value) > 0;
+                row.insertBefore(box, row.firstChild);
+
+                function show() { row.classList.toggle('task-off', !box.checked); }
+                box.addEventListener('change', function () {
+                    if (box.checked) {
+                        if (!(Number(number.value) > 0)) number.value = number.dataset.suggested;
+                    } else {
+                        if (Number(number.value) > 0) number.dataset.suggested = number.value;
+                        number.value = 0;
+                    }
+                    show();
+                });
+                number.addEventListener('input', function () {
+                    box.checked = Number(number.value) > 0;
+                    show();
+                });
+                show();
+            });
+        });
+    </script>
 
     <script>
         // ============================================================
@@ -913,16 +959,16 @@ function m2c2ExtendQSF(qsf, activities, baseUrl) {
 
             // Extract the trials and tasks
             const taskOrder = taskList.map(el => el.dataset.task); // Task identifiers
-            const taskNumTrials = taskList.map(el => parseInt(el.querySelector('input').value, 10)); // Trial numbers
+            const taskNumTrials = taskList.map(el => parseInt(el.querySelector('input[type="number"]').value, 10)); // Trial numbers
             const taskNumTrialsZero = taskNumTrials.filter(trial => trial === 0); // Trials with zero
 
             // Reorder tasks: move tasks with zero trials to the end
             const reorderedTasks = taskList.sort((a, b) => {
-                const aTrials = parseInt(a.querySelector('input').value, 10);
-                const bTrials = parseInt(b.querySelector('input').value, 10);
+                const aTrials = parseInt(a.querySelector('input[type="number"]').value, 10);
+                const bTrials = parseInt(b.querySelector('input[type="number"]').value, 10);
 
                 // Tasks with zero trials go to the end
-                return (aTrials === 0) - (bTrials === 0);
+                return 0;
             });
 
             // Check if the order has changed
@@ -936,7 +982,7 @@ function m2c2ExtendQSF(qsf, activities, baseUrl) {
                 sortableTasksContainer.innerHTML = ''; // Clear the current list
                 reorderedTasks.forEach(task => sortableTasksContainer.appendChild(task)); // Append reordered tasks
 
-                const zeroTrialTasks = reorderedTasks.filter(task => parseInt(task.querySelector('input').value, 10) === 0);
+                const zeroTrialTasks = reorderedTasks.filter(task => parseInt(task.querySelector('input[type="number"]').value, 10) === 0);
 
                 // Extract task names for the notification
                 const movedTaskNames = zeroTrialTasks.map(task => {
@@ -953,13 +999,13 @@ function m2c2ExtendQSF(qsf, activities, baseUrl) {
                 });
             }
 
-            const hasAtLeastOneTask = taskList.some(taskEl => parseInt(taskEl.querySelector('input').value, 10) > 0);
+            const hasAtLeastOneTask = taskList.some(taskEl => parseInt(taskEl.querySelector('input[type="number"]').value, 10) > 0);
 
             if (!hasAtLeastOneTask) {
                 Swal.fire({
                     icon: 'error',
                     title: 'No Tasks Selected',
-                    html: 'You must have at least one task with trials greater than 0.',
+                    html: 'Tick at least one task and give it a number of trials above 0.',
                     confirmButtonText: 'OK'
                 });
                 return false;

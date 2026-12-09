@@ -251,7 +251,12 @@ function m2c2RunHosted(ctx) {
 
 /** Size the data fields of hosted tasks before the QSF is assembled. */
 function m2c2PrepareActivities(activities) {
-  return activities.map(function (activity) {
+  // Tasks that are not ticked have no trials: leave them out of the survey.
+  return activities
+    .filter(function (activity) {
+      return m2c2Number(activity.trials, 0) > 0;
+    })
+    .map(function (activity) {
     const task = M2C2_HOSTED_TASKS[activity.task];
     const value = m2c2Number(activity.trials, 0);
     if (!task || value <= 0) return activity;

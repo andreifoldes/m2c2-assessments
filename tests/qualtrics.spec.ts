@@ -10,7 +10,8 @@ const FACE = "assessments/fname/assets/fname/images/";
 /** Fill in the generator with one task switched on and return the QSF object. */
 async function generate(page: Page, task: string, value: number, params: string) {
   await page.goto("/qualtrics/qsf-generator.html");
-  for (const input of await page.locator("#sortableTasks input").all()) {
+  // Typing 0 unticks a task; typing a number ticks it.
+  for (const input of await page.locator('#sortableTasks input[type="number"]').all()) {
     await input.fill("0");
   }
   await page.locator(`#${task}`).fill(String(value));
@@ -199,15 +200,14 @@ for (const [label, task, params] of [
 
 test("the second task of a survey saves under its own position", async ({ page }) => {
   await page.goto("/qualtrics/qsf-generator.html");
-  for (const input of await page.locator("#sortableTasks input").all()) await input.fill("0");
+  for (const input of await page.locator('#sortableTasks input[type="number"]').all()) await input.fill("0");
   await page.locator("#VISUAL_SEARCH").fill("2");
   await page.locator("#SART2").fill("3");
   await page.locator("#SART2_PARAMS").fill("instructions=false");
   await page.locator("#hostedBaseUrl").fill(HOSTED_BASE);
   await page.locator("#autoNext").check();
   await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
-  // Moving the unused tasks to the bottom raises an information dialog.
-  await page.getByRole("button", { name: "OK" }).click();
+  await expect(page.locator("#downloadLink")).toBeVisible();
   const qsf = JSON.parse(
     await page.evaluate(async () => {
       const link = document.getElementById("downloadLink") as HTMLAnchorElement;
@@ -255,4 +255,87 @@ test("FNAME-Pairs without a stimulus host is refused", async ({ page }) => {
   await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
   await expect(page.getByText("FNAME-Pairs needs stimuli_base_url")).toBeVisible();
   await expect(page.locator("#downloadLink")).toBeHidden();
+});
+
+/** Find a value in the survey flow's embedded data by field name. */
+function flowValue(node: any, field: string): string | undefined {
+  if (node && typeof node === "object") {
+    if (node.Field === field) return node.Value;
+    for (const child of Object.values(node)) {
+      const found = flowValue(child, field);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
+}
+
+const tick = (page: Page, task: string) => page.locator(`li[data-task="${task}"] input.task-include`);
+const rowOrder = (page: Page) =>
+  page.locator("#sortableTasks li").evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.task));
+
+test("every task has a tick box: the four stock tasks start ticked, the custom tasks unticked", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  const state = await page.locator("#sortableTasks li").evaluateAll((rows) =>
+    rows.map((row) => [
+      (row as HTMLElement).dataset.task,
+      (row.querySelector("input.task-include") as HTMLInputElement).checked,
+    ]),
+  );
+  expect(state.length).toBe(11);
+  const ticked = state.filter(([, on]) => on).map(([task]) => task);
+  expect(ticked).toEqual(["SYMBOL_SEARCH", "GRID_MEMORY", "COLOR_DOTS", "COLOR_SHAPES"]);
+});
+
+test("ticking restores a sensible number, unticking sets 0, typing a number ticks", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+
+  await tick(page, "SYMBOL_SEARCH").uncheck();
+  await expect(page.locator("#SYMBOL_SEARCH")).toHaveValue("0");
+  await tick(page, "SYMBOL_SEARCH").check();
+  await expect(page.locator("#SYMBOL_SEARCH")).toHaveValue("20");
+
+  await page.locator("#SYMBOL_SEARCH").fill("7");
+  await tick(page, "SYMBOL_SEARCH").uncheck();
+  await tick(page, "SYMBOL_SEARCH").check();
+  await expect(page.locator("#SYMBOL_SEARCH")).toHaveValue("7");
+
+  await tick(page, "SART2").check();
+  await expect(page.locator("#SART2")).toHaveValue("72");
+  await page.locator("#PRICES").fill("5");
+  await expect(tick(page, "PRICES")).toBeChecked();
+  await page.locator("#PRICES").fill("0");
+  await expect(tick(page, "PRICES")).not.toBeChecked();
+});
+
+test("unticked tasks are left out of the survey and the rows stay where they are", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  const before = await rowOrder(page);
+  await tick(page, "GRID_MEMORY").uncheck();
+  await tick(page, "VISUAL_SEARCH").check();
+  await page.locator("#autoNext").check();
+  await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
+  await expect(page.locator("#downloadLink")).toBeVisible();
+
+  // No "Tasks Reordered" dialog, and the list was not rearranged.
+  await expect(page.locator(".swal2-popup")).toHaveCount(0);
+  expect(await rowOrder(page)).toEqual(before);
+
+  const qsf = JSON.parse(
+    await page.evaluate(async () => {
+      const link = document.getElementById("downloadLink") as HTMLAnchorElement;
+      return (await fetch(link.href)).text();
+    }),
+  );
+  expect(flowValue(qsf.SurveyElements, "__js_M2C2_ASSESSMENT_ORDER")).toBe(
+    "SYMBOL_SEARCH,COLOR_DOTS,COLOR_SHAPES,VISUAL_SEARCH",
+  );
+});
+
+test("a survey with nothing ticked is refused", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  for (const task of ["SYMBOL_SEARCH", "GRID_MEMORY", "COLOR_DOTS", "COLOR_SHAPES"]) {
+    await tick(page, task).uncheck();
+  }
+  await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
+  await expect(page.getByText("Tick at least one task")).toBeVisible();
 });

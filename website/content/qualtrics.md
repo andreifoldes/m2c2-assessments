@@ -18,14 +18,15 @@ This follows the [m2c2-project Qualtrics QSF Generator](https://github.com/m2c2-
 ## 1. Build the survey file
 
 1. Open the **[QSF generator](https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html)**.
-2. Enter a number for each task you want. `0` leaves a task out. The custom tasks start at `0`.
-3. Drag tasks into the order participants should see them.
-4. Add any extra parameters as `key=value` pairs, separated by commas.
-5. Enter a **Study ID**.
-6. Tick **Auto Next/Submit** (recommended), so the survey advances when a task ends.
-7. Choose a **Language**. It applies to the four m2c2kit tasks only.
-8. Leave **Hosted tasks base URL** as it is, unless you host your own copy (see [Freeze the task version](#freeze-the-task-version)).
-9. Click **Generate Qualtrics QSF File**, then download the file.
+2. **Tick the box** next to each task you want in the survey. The four m2c2kit tasks start ticked and the custom tasks start unticked. Unticked tasks are left out of the survey.
+3. Set the number next to each ticked task (see the table below). Ticking a box fills in a suggested number, and typing `0` unticks it again.
+4. Drag the tasks into the order participants should see them.
+5. Add any extra parameters as `key=value` pairs, separated by commas.
+6. Enter a **Study ID**.
+7. Tick **Auto Next/Submit** (recommended), so the survey advances when a task ends.
+8. Choose a **Language**. It applies to the four m2c2kit tasks only.
+9. Leave **Hosted tasks base URL** as it is, unless you host your own copy (see [Freeze the task version](#freeze-the-task-version)).
+10. Click **Generate Qualtrics QSF File**, then download the file.
 
 ### What the number means
 
@@ -99,7 +100,7 @@ Results are saved in your Qualtrics responses. In the export, the columns are na
 | `M2C2_ASSESSMENT_00_SCORING_DATA_000` | Summary for the first task, as JSON |
 | `M2C2_ASSESSMENT_00_TRIAL_DATA_OVERFLOW_00` to `_04` | Custom tasks only. JSON lists of any trials beyond the reserved fields |
 
-`00` is the task's position in the survey, starting at zero. Every trial also records `study_id`, `activity_name`, `participant_id`, `session_id`, `group`, `wave` and `qsf_gen_version`.
+`00` is the task's position among the tasks you ticked, starting at zero. Every trial also records `study_id`, `activity_name`, `participant_id`, `session_id`, `group`, `wave` and `qsf_gen_version`.
 
 The scoring field differs by kind of task. For custom tasks it holds the summary that task produces, plus `n_trials`.
 

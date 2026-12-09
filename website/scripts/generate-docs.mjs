@@ -221,7 +221,7 @@ function qualtricsSection(task) {
       return [];
     }
     out.push(
-      `In the [QSF generator](../qualtrics), set the **${entry.name}** box to ${entry.suggested}. ` +
+      `In the [QSF generator](../qualtrics), tick **${entry.name}** and set its number (suggested: ${entry.suggested}). ` +
         "Put other parameters from this page in the text area as comma-separated `key=value` pairs.",
       "",
       `- **The box sets:** ${entry.box}`,
