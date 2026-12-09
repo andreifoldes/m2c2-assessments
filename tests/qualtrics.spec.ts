@@ -289,7 +289,8 @@ test("more Prices items than the task has are refused", async ({ page }) => {
 const STOCK = [
   { task: "SYMBOL_SEARCH", value: 2, params: "instruction_type=short" },
   { task: "COLOR_DOTS", value: 2, params: "instruction_type=short" },
-  { task: "COLOR_SHAPES", value: 2, params: "instruction_type=short,number_of_different_colors_trials=1" },
+  // The generator's own default of 6 different-colour trials is more than 2 trials; it must be fitted.
+  { task: "COLOR_SHAPES", value: 2, params: "instruction_type=short,number_of_different_colors_trials=6" },
   { task: "GRID_MEMORY", value: 1, params: "instruction_type=short,interference_duration_ms=1000,dot_present_duration_ms=500" },
 ];
 
@@ -304,6 +305,16 @@ for (const { task, value, params } of STOCK) {
     checkTrialSize(task, saved);
   });
 }
+
+test("Color Shapes with few trials caps its different-colour trials instead of hanging", async ({ page }) => {
+  const fitted = await generate(page, "COLOR_SHAPES", 2, "number_of_different_colors_trials=6,shapes_presented_duration_ms=500");
+  expect(JSON.stringify(fitted)).toContain("number_of_different_colors_trials=1");
+  expect(JSON.stringify(fitted)).not.toContain("number_of_different_colors_trials=6");
+  expect(JSON.stringify(fitted)).toContain("shapes_presented_duration_ms=500");
+  // Enough trials: left as the experimenter set it.
+  const kept = await generate(page, "COLOR_SHAPES", 12, "number_of_different_colors_trials=6");
+  expect(JSON.stringify(kept)).toContain("number_of_different_colors_trials=6");
+});
 
 test("FNAME-Pairs without a stimulus host is refused", async ({ page }) => {
   await page.goto("/qualtrics/qsf-generator.html");
