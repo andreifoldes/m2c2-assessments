@@ -1,0 +1,94 @@
+# qualtrics.yml — keeps the Qualtrics QSF generator in step with the tasks.
+#
+# qualtrics/qsf-generator.html is built from the vendored upstream generator,
+# the task registry (qualtrics/hosted-tasks.js) and the parameters read out of
+# each task's source (qualtrics/param-hints.mjs). So it must be rebuilt
+# whenever a task is added or its URL parameters change.
+#
+#   pull request: fail if a task cannot be used in Qualtrics (see
+#                 qualtrics/check-coverage.mjs) and say if the committed
+#                 generator is out of date.
+#   push to main: check the same, rebuild the generator and commit it.
+#
+# Loop safety: the bot commit only changes qualtrics/qsf-generator.html, which
+# the `paths` filters exclude (and pushes made with GITHUB_TOKEN do not start
+# workflows anyway).
+
+name: qualtrics-generator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "qualtrics/**"
+      - "!qualtrics/qsf-generator.html"
+      - "assessments/**"
+      - "dist/assessments/**"
+      - "dist/modules/**"
+      - "website/tasks.config.mjs"
+      - "website/scripts/task-model.mjs"
+      - ".github/workflows/qualtrics.yml"
+  pull_request:
+    paths:
+      - "qualtrics/**"
+      - "!qualtrics/qsf-generator.html"
+      - "assessments/**"
+      - "dist/assessments/**"
+      - "dist/modules/**"
+      - "website/tasks.config.mjs"
+      - "website/scripts/task-model.mjs"
+      - ".github/workflows/qualtrics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qualtrics-generator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check that every task can be used in Qualtrics
+        run: node qualtrics/check-coverage.mjs
+
+      - name: Rebuild the generator
+        run: node qualtrics/build-generator.mjs
+
+      - name: Say whether the committed generator was out of date
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet -- qualtrics/qsf-generator.html; then
+            echo "qualtrics/qsf-generator.html is up to date."
+          else
+            echo "::notice::qualtrics/qsf-generator.html is out of date. It is rebuilt automatically after this merges, or run: npm run qualtrics:build"
+          fi
+
+      - name: Commit the rebuilt generator
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add qualtrics/qsf-generator.html
+          if git diff --cached --quiet; then
+            echo "The generator is up to date."
+            exit 0
+          fi
+          git commit -m "chore(workflow): rebuild the Qualtrics generator"
+          # The docs workflow also pushes to main, so retry after rebasing.
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "Could not push the rebuilt generator." >&2
+          exit 1

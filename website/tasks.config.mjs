@@ -45,6 +45,12 @@ export const WRAPPER_PARAM_DOCS = {
     description:
       "Set to `false` or `0` to skip the tutorial screens (alias for the `show_tutorial` assessment parameter).",
   },
+  instructions: {
+    type: "string",
+    default: "true",
+    description:
+      "Set to `false` or `0` to skip the title and instruction pages (alias for the `show_instructions` assessment parameter).",
+  },
   show_tutorial: {
     type: "string",
     default: "true",

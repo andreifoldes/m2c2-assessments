@@ -8,7 +8,13 @@ const HOSTED_BASE = `${HOSTED_ORIGIN}/assessments/`;
 const FACE = "assessments/fname/assets/fname/images/";
 
 /** Fill in the generator with one task switched on and return the QSF object. */
-async function generate(page: Page, task: string, value: number, params: string) {
+async function generate(
+  page: Page,
+  task: string,
+  value: number,
+  params: string,
+  prepare?: (page: Page) => Promise<void>,
+) {
   await page.goto("/qualtrics/qsf-generator.html");
   // Typing 0 unticks a task; typing a number ticks it.
   for (const input of await page.locator('#sortableTasks input[type="number"]').all()) {
@@ -18,6 +24,7 @@ async function generate(page: Page, task: string, value: number, params: string)
   await page.locator(`#${task}_PARAMS`).fill(params);
   await page.locator("#hostedBaseUrl").fill(HOSTED_BASE);
   await page.locator("#autoNext").check();
+  if (prepare) await prepare(page);
   await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
   await expect(page.locator("#downloadLink")).toBeVisible();
   const text = await page.evaluate(async () => {
@@ -386,4 +393,79 @@ test("the setup panel warns that FNAME-Pairs sessions are separate surveys", asy
   const qsf = await generate(page, "FNAME_PAIRS", 3, "phase=delayed,stimuli_base_url=https://example.org/x/");
   expect(qsf).toBeTruthy();
   await expect(page.locator("#m2c2Setup")).toContainText("separate surveys");
+});
+
+const hintRow = (page: Page, task: string) => page.locator(`li[data-task="${task}"]`);
+
+/** Open a task's parameter list and click every parameter in it. */
+async function addAllParameters(page: Page, task: string) {
+  const row = hintRow(page, task);
+  await row.locator("summary").click();
+  const buttons = row.locator(".param-hint button");
+  for (let i = 0; i < (await buttons.count()); i++) await buttons.nth(i).click();
+}
+
+test("every task lists the parameters it accepts, and clicking one adds it to the box", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  for (const task of await page.locator("#sortableTasks li").evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset.task!))) {
+    await expect(hintRow(page, task).locator("summary")).toContainText("Parameters you can set");
+  }
+
+  const box = page.locator("#SYMBOL_SEARCH_PARAMS");
+  await hintRow(page, "SYMBOL_SEARCH").locator("summary").click();
+  await hintRow(page, "SYMBOL_SEARCH").locator("button", { hasText: "instruction_type=long" }).click();
+  await hintRow(page, "SYMBOL_SEARCH").locator("button", { hasText: "lure_percent=0.5" }).click();
+  await expect(box).toHaveValue("instruction_type=long,lure_percent=0.5");
+
+  // Clicking again resets that value instead of adding a duplicate; other text is kept.
+  await box.fill("lure_percent=0.9,show_fps=true");
+  await hintRow(page, "SYMBOL_SEARCH").locator("button", { hasText: "lure_percent=0.5" }).click();
+  await expect(box).toHaveValue("lure_percent=0.5,show_fps=true");
+});
+
+test("the lists leave out what the generator sets itself, and show what each task needs", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  const names = (task: string) =>
+    hintRow(page, task).locator(".param-hint button").evaluateAll((b) => b.map((x) => (x.textContent ?? "").split("=")[0]));
+
+  // Stock tasks: trials and language are set elsewhere on the page.
+  const stock = await names("COLOR_DOTS");
+  expect(stock).toContain("instruction_type");
+  for (const hidden of ["number_of_trials", "locale", "scoring"]) expect(stock).not.toContain(hidden);
+
+  // Custom tasks: the number box owns the length; the task keeps its own locale.
+  expect(await names("VISUAL_SEARCH")).not.toContain("number_of_trials");
+  expect(await names("PRICES")).toEqual(expect.arrayContaining(["locale", "currency"]));
+  expect(await names("SART2")).toEqual(expect.arrayContaining(["skippable_instructions", "numeric_feedback"]));
+  for (const unsupported of ["token", "callback_url", "pid", "webcam", "webgazer", "light"]) {
+    expect(await names("SART2")).not.toContain(unsupported);
+  }
+
+  // FNAME-Pairs needs an image address, listed first and added with a placeholder.
+  expect((await names("FNAME_PAIRS"))[0]).toBe("stimuli_base_url");
+  await hintRow(page, "FNAME_PAIRS").locator("summary").click();
+  await hintRow(page, "FNAME_PAIRS").locator("button", { hasText: "stimuli_base_url" }).click();
+  await expect(page.locator("#FNAME_PAIRS_PARAMS")).toHaveValue("stimuli_base_url=https://your-host/path/");
+});
+
+test("with every offered default added, a stock task still runs and saves its data", async ({ page }) => {
+  const qsf = await generate(page, "SYMBOL_SEARCH", 2, "", async (p) => {
+    await addAllParameters(p, "SYMBOL_SEARCH");
+    // Short instructions so the test's tapper can get through them.
+    const box = p.locator("#SYMBOL_SEARCH_PARAMS");
+    await box.fill((await box.inputValue()).replace("instruction_type=long", "instruction_type=short"));
+  });
+  await runSurvey(page, qsf);
+  await playUntilSubmitted(page);
+  const saved = await fields(page);
+  expect(JSON.parse(saved.M2C2_ASSESSMENT_00_TRIAL_DATA_000)).toBeTruthy();
+  expect(JSON.parse(saved.M2C2_ASSESSMENT_00_SCORING_DATA_000)).toBeTruthy();
+});
+
+test("with every offered default added, a custom task still runs and saves its data", async ({ page }) => {
+  const qsf = await generate(page, "SART2", 3, "", (p) => addAllParameters(p, "SART2"));
+  await runSurvey(page, qsf);
+  await playUntilSubmitted(page);
+  const saved = await fields(page);
+  expect(JSON.parse(saved.M2C2_ASSESSMENT_00_SCORING_DATA_000).n_trials).toBe(3);
 });
