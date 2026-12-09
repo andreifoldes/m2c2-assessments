@@ -28,6 +28,8 @@ This follows the [m2c2-project Qualtrics QSF Generator](https://github.com/m2c2-
 9. Leave **Hosted tasks base URL** as it is, unless you host your own copy (see [Freeze the task version](#freeze-the-task-version)).
 10. Click **Generate Qualtrics QSF File**, then download the file.
 
+Below the download link, the page shows a **Set up your survey** panel for the tasks you ticked. It lists the link parameters (see [Identify participants](#3-identify-participants)), an example link, the data fields each task creates, and the settings to check before you publish.
+
 ### What the number means
 
 | Task | The number is | Suggested |

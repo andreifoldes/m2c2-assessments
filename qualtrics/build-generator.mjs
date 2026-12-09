@@ -15,6 +15,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
 
 const extension = read("hosted-tasks.js");
+const setupPanel = read("setup-panel.js");
 const { tasks, baseUrl } = vm.runInNewContext(
   `${extension}\n;({ tasks: M2C2_HOSTED_TASKS, baseUrl: M2C2_HOSTED_DEFAULT_BASE_URL })`,
 );
@@ -72,7 +73,7 @@ edit(
         <div class="auto-next-container">`,
 );
 
-edit(`value="2026_03_25">`, `value="2026_03_25_hosted2">`);
+edit(`value="2026_03_25">`, `value="2026_03_25_hosted3">`);
 
 // Upstream moves tasks with 0 trials to the bottom and says so in a dialog.
 // Tasks that are not ticked are now left out of the survey instead
@@ -113,11 +114,33 @@ edit(
 
 edit(
   "return new Blob([JSON.stringify(qsf)], { type: 'application/json' });",
-  `m2c2ExtendQSF(qsf, sessionActivities, document.getElementById('hostedBaseUrl').value.trim());
+  `const hostedBaseUrl = document.getElementById('hostedBaseUrl').value.trim();
+            m2c2ExtendQSF(qsf, sessionActivities, hostedBaseUrl);
+            m2c2ShowSetup(qsf, sessionActivities, studyId, hostedBaseUrl);
             return new Blob([JSON.stringify(qsf)], { type: 'application/json' });`,
 );
 
-if (extension.includes("</script")) throw new Error("hosted-tasks.js cannot be inlined");
+// Where the "Set up your survey" panel appears.
+edit(
+  `<a id="downloadLink" style="display:none">Download the Qualtrics QSF File</a>`,
+  `<a id="downloadLink" style="display:none">Download the Qualtrics QSF File</a>
+    <div id="m2c2Setup" style="display:none"></div>`,
+);
+edit(
+  "        .task-name-container {",
+  `        #m2c2Setup { width: 650px; margin: 20px 0; }
+        #m2c2Setup h2 { margin-bottom: 4px; }
+        #m2c2Setup h3 { margin: 18px 0 6px; }
+        .m2c2-setup-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+        .m2c2-setup-table th, .m2c2-setup-table td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        .m2c2-setup-table th { background: #f0f0f0; }
+        .m2c2-setup-link { background: #f6f6f6; border: 1px solid #ccc; padding: 8px; white-space: pre-wrap; word-break: break-all; }
+        .task-name-container {`,
+);
+
+if (extension.includes("</script") || setupPanel.includes("</script")) {
+  throw new Error("an inlined script cannot contain a closing script tag");
+}
 
 // One tick box per task. Ticking restores a sensible number of trials,
 // unticking sets it to 0 (the task is then left out), and typing a number
@@ -162,6 +185,8 @@ edit(
         // M2C2 LIBRARY VERSION CONFIGURATION`,
   `    <script>
 ${extension}    </script>
+    <script>
+${setupPanel}    </script>
 ${tickBoxes}
     <script>
         // ============================================================
