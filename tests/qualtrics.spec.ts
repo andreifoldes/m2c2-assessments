@@ -339,3 +339,51 @@ test("a survey with nothing ticked is refused", async ({ page }) => {
   await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
   await expect(page.getByText("Tick at least one task")).toBeVisible();
 });
+
+test("after generating, a setup panel lists the link parameters and the data fields of the ticked tasks", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  await expect(page.locator("#m2c2Setup")).toBeHidden();
+
+  await page.locator("#GRID_MEMORY").fill("0");
+  await page.locator("#COLOR_DOTS").fill("0");
+  await page.locator("#COLOR_SHAPES").fill("0");
+  await page.locator("#SYMBOL_SEARCH").fill("3");
+  await page.locator("#SART2").fill("4");
+  await page.locator("#SART2_PARAMS").fill("tutorial=false");
+  await page.locator("#studyId").fill("my-study");
+  await page.locator("#hostedBaseUrl").fill(HOSTED_BASE);
+  await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
+
+  const panel = page.locator("#m2c2Setup");
+  await expect(panel).toBeVisible();
+  for (const name of ["M2C2_PARTICIPANT_ID", "M2C2_SESSION_ID", "M2C2_GROUP_ID", "M2C2_WAVE_ID"]) {
+    await expect(panel.locator("td code", { hasText: name })).toBeVisible();
+  }
+  await expect(panel.locator("pre")).toContainText(
+    "?M2C2_PARTICIPANT_ID=P001&M2C2_SESSION_ID=1&M2C2_GROUP_ID=A&M2C2_WAVE_ID=1",
+  );
+
+  // Only the ticked tasks, in order, with their own field names.
+  const rows = panel.locator("table").nth(1).locator("tr").filter({ has: page.locator("td") });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Symbol Search");
+  await expect(rows.nth(0)).toContainText("M2C2_ASSESSMENT_00_TRIAL_DATA_000");
+  await expect(rows.nth(0)).toContainText("M2C2_ASSESSMENT_00_SCORING_DATA_000");
+  await expect(rows.nth(0)).not.toContainText("OVERFLOW");
+  await expect(rows.nth(1)).toContainText("SART2");
+  await expect(rows.nth(1)).toContainText("M2C2_ASSESSMENT_01_TRIAL_DATA_OVERFLOW_00");
+  await expect(rows.nth(1)).toContainText("tutorial=false");
+  await expect(panel).toContainText("my-study");
+  await expect(panel).toContainText(HOSTED_BASE);
+  await expect(panel).not.toContainText("separate surveys");
+
+  // Changing the form hides it, like the download link.
+  await page.locator("#SYMBOL_SEARCH").fill("5");
+  await expect(panel).toBeHidden();
+});
+
+test("the setup panel warns that FNAME-Pairs sessions are separate surveys", async ({ page }) => {
+  const qsf = await generate(page, "FNAME_PAIRS", 3, "phase=delayed,stimuli_base_url=https://example.org/x/");
+  expect(qsf).toBeTruthy();
+  await expect(page.locator("#m2c2Setup")).toContainText("separate surveys");
+});
