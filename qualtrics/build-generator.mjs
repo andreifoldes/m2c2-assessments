@@ -18,6 +18,7 @@ const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
 const extension = read("hosted-tasks.js");
 const setupPanel = read("setup-panel.js");
 const paramHints = buildParamHints();
+const trialSizes = JSON.parse(read("trial-sizes.json"));
 const { tasks, baseUrl } = vm.runInNewContext(
   `${extension}\n;({ tasks: M2C2_HOSTED_TASKS, baseUrl: M2C2_HOSTED_DEFAULT_BASE_URL })`,
 );
@@ -75,7 +76,7 @@ edit(
         <div class="auto-next-container">`,
 );
 
-edit(`value="2026_03_25">`, `value="2026_03_25_hosted4">`);
+edit(`value="2026_03_25">`, `value="2026_03_25_hosted5">`);
 
 // Upstream moves tasks with 0 trials to the bottom and says so in a dialog.
 // Tasks that are not ticked are now left out of the survey instead
@@ -98,6 +99,7 @@ edit(
 edit(
   "        .task-name-container {",
   `        .task-list li { width: 700px; flex-wrap: wrap; }
+        .trial-size { width: 100px; margin: 4px 0 0 20px; font-size: 0.75em; color: #666; }
         .param-hints { flex: 0 0 100%; margin-top: 8px; font-size: 0.85em; cursor: default; }
         .param-hints summary { cursor: pointer; color: #1a4d8f; }
         .param-hints p { margin: 6px 0; color: #555; }
@@ -142,6 +144,9 @@ edit(
         .m2c2-setup-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
         .m2c2-setup-table th, .m2c2-setup-table td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
         .m2c2-setup-table th { background: #f0f0f0; }
+        .m2c2-setup-table td:nth-child(-n+2), .m2c2-setup-table th:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }
+        .m2c2-setup-table code { font-size: 0.85em; }
+        .m2c2-setup-table td:nth-child(4) { overflow-wrap: normal; min-width: 120px; }
         .m2c2-setup-link { background: #f6f6f6; border: 1px solid #ccc; padding: 8px; white-space: pre-wrap; word-break: break-all; }
         .task-name-container {`,
 );
@@ -157,6 +162,20 @@ const hintData = JSON.stringify(paramHints).replace(/</g, "\\u003c");
 const tickBoxes = `    <script>
         // Parameters each task accepts, read from the task sources by qualtrics/param-hints.mjs.
         const M2C2_PARAM_HINTS = ${hintData};
+
+        // Measured size of a saved trial row, in characters (qualtrics/trial-sizes.json).
+        // "shared" is the part that is the same in every trial (study, session and device details).
+        const M2C2_TRIAL_SIZES = ${JSON.stringify(trialSizes)};
+
+        function m2c2SizeNote(row) {
+            const size = M2C2_TRIAL_SIZES[row.dataset.task];
+            if (!size) return;
+            const note = document.createElement('div');
+            note.className = 'trial-size';
+            note.textContent = '\u2248 ' + size.perTrial.toLocaleString('en-US') + ' characters per trial';
+            note.title = 'About ' + size.perTrial + ' characters are saved for each trial. Qualtrics holds at most 20,000 in one text field.';
+            row.querySelector('input[type="number"]').parentElement.appendChild(note);
+        }
 
         function m2c2AddParameter(area, name, value) {
             const entries = area.value.split(',').filter(function (e) { return e.trim() !== ''; });
@@ -208,6 +227,7 @@ const tickBoxes = `    <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('#sortableTasks li').forEach(function (row) {
                 m2c2HintList(row);
+                m2c2SizeNote(row);
                 const number = row.querySelector('input[type="number"]');
                 const hosted = M2C2_HOSTED_TASKS[row.dataset.task];
                 number.dataset.suggested = Number(number.value) > 0 ? number.value : String(hosted ? hosted.suggested : 10);

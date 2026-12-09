@@ -7,6 +7,11 @@
  * DOM and M2C2_HOSTED_TASKS from hosted-tasks.js.
  */
 
+// Qualtrics keeps at most this many characters in one text field.
+const M2C2_FIELD_LIMIT = 20000;
+// Overflow fields are filled to just under the limit (see m2c2RunHosted).
+const M2C2_OVERFLOW_FILL = 19000;
+
 const M2C2_LINK_PARAMETERS = [
   ["M2C2_PARTICIPANT_ID", "participant_id", "P001", "One unique ID per person. Use the same ID every time a person takes part."],
   ["M2C2_SESSION_ID", "session_id", "1", "Which session this is (1, 2, 3, ...), for studies with repeat visits."],
@@ -101,14 +106,43 @@ function m2c2ShowSetup(qsf, activities, studyId, baseUrl) {
       dataCell.push(m2c2Element("div", {}, [m2c2Code(range.join(" to "))]));
     });
 
+    const size = typeof M2C2_TRIAL_SIZES !== "undefined" ? M2C2_TRIAL_SIZES[activity.task] : null;
+    const sizeCell = [];
     const notes = [];
+    if (size) {
+      sizeCell.push(m2c2Element("div", { text: "\u2248 " + size.perTrial.toLocaleString("en-US") + " characters per trial" }));
+      sizeCell.push(m2c2Element("div", { text: "\u2248 " + (size.perTrial * trials.length).toLocaleString("en-US") + " for " + trials.length + " trial fields" }));
+      if (hosted) {
+        const spare = M2C2_OVERFLOW_FIELDS * Math.floor(M2C2_OVERFLOW_FILL / size.perTrial);
+        notes.push("Trials beyond the " + trials.length + " reserved fields go to the overflow fields, which hold about " + spare + " more.");
+      }
+    }
     if (hosted) notes.push("Runs from your hosted tasks address.");
     if (activity.params && activity.params.trim()) notes.push("Parameters: " + activity.params.trim());
     if (activity.task === "FNAME_PAIRS") {
       notes.push("Learning and delayed recall are separate surveys; give each its own session ID.");
     }
-    return [String(index).padStart(2, "0"), name, dataCell, notes.join(" ")];
+    return [String(index).padStart(2, "0"), name, dataCell, sizeCell, notes.join(" ")];
   });
+
+  // What the sizes mean for this survey.
+  const sizes = activities
+    .map(function (activity) { return M2C2_TRIAL_SIZES[activity.task]; })
+    .filter(Boolean);
+  const sizeNote = [];
+  if (sizes.length) {
+    const most = Math.max.apply(null, sizes.map(function (s) { return s.perTrial; }));
+    const least = Math.min.apply(null, sizes.map(function (s) { return s.perTrial; }));
+    const shared = Math.max.apply(null, sizes.map(function (s) { return s.shared; }));
+    sizeNote.push(m2c2Element("p", {
+      text: "Qualtrics keeps at most " + M2C2_FIELD_LIMIT.toLocaleString("en-US") + " characters in one text field. " +
+        (least === most ? "A trial here is about " + most.toLocaleString("en-US") + " characters"
+                        : "A trial here is about " + least.toLocaleString("en-US") + " to " + most.toLocaleString("en-US") + " characters") +
+        ", so a field holds only about " + Math.floor(M2C2_FIELD_LIMIT / most) + " trials. That is why every trial has its own field. " +
+        "Roughly " + shared.toLocaleString("en-US") + " characters of each trial are study, session and device details that repeat in every trial. " +
+        "These are estimates from test runs; real devices differ by a few hundred characters.",
+    }));
+  }
 
   const publish = [
     m2c2Element("li", {}, [
@@ -145,7 +179,8 @@ function m2c2ShowSetup(qsf, activities, studyId, baseUrl) {
     copy,
     m2c2Element("h3", { text: "2. Your tasks and the data they create" }),
     m2c2Element("p", { text: "Tasks run in this order. Each trial is saved as JSON in one text field." }),
-    m2c2Table(["#", "Task", "Data fields", "Notes"], taskRows),
+    m2c2Table(["#", "Task", "Data fields", "Size", "Notes"], taskRows),
+    ...sizeNote,
     m2c2Element("h3", { text: "3. Before you publish" }),
     m2c2Element("ul", {}, publish),
   );

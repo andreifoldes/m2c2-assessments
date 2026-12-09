@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { test, expect, Page } from "@playwright/test";
 
 // Stand-in public origins: the survey page and the hosted tasks are cross-origin,
@@ -106,6 +108,51 @@ async function fields(page: Page): Promise<Record<string, string>> {
   );
 }
 
+// The generator tells experimenters roughly how many characters a trial takes,
+// because Qualtrics holds at most 20,000 in one text field. Those numbers live in
+// qualtrics/trial-sizes.json. Refresh them with:
+//   M2C2_MEASURE=1 npx playwright test tests/qualtrics.spec.ts --workers=1 -g "saves its results|upstream way"
+const SIZES_FILE = path.resolve(__dirname, "../qualtrics/trial-sizes.json");
+
+// Study, session, activity and device details: identical in every trial of a session.
+const SESSION_FIELDS = [
+  "data_type", "study_id", "study_uuid", "session_uuid", "activity_uuid", "activity_id",
+  "activity_publish_uuid", "activity_version", "device_timezone", "device_timezone_offset_minutes",
+  "locale", "activity_name", "participant_id", "session_id", "group", "wave", "qsf_gen_version",
+  "device_metadata", "activity_begin_iso8601_timestamp",
+];
+
+/** Average characters in a saved trial row, and how many of them are session details; to the nearest 50. */
+function trialSizes(saved: Record<string, string>): { perTrial: number; shared: number } {
+  const rows = Object.entries(saved)
+    .filter(([name, text]) => /_TRIAL_DATA_\d{3}$/.test(name) && text)
+    .map(([, text]) => JSON.parse(text));
+  const mean = (sizes: number[]) => Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length / 50) * 50;
+  return {
+    perTrial: mean(rows.map((row) => JSON.stringify(row).length)),
+    shared: mean(rows.map((row) => JSON.stringify(Object.fromEntries(Object.entries(row).filter(([k]) => SESSION_FIELDS.includes(k)))).length)),
+  };
+}
+
+function checkTrialSize(task: string, saved: Record<string, string>) {
+  const measured = trialSizes(saved);
+  const stored: Record<string, typeof measured> = fs.existsSync(SIZES_FILE) ? JSON.parse(fs.readFileSync(SIZES_FILE, "utf8")) : {};
+  if (process.env.M2C2_MEASURE) {
+    stored[task] = measured;
+    const sorted = Object.fromEntries(Object.entries(stored).sort(([a], [b]) => a.localeCompare(b)));
+    fs.writeFileSync(SIZES_FILE, `${JSON.stringify(sorted, null, 2)}\n`);
+    return;
+  }
+  expect(stored[task], `no stored trial size for ${task}: re-measure (see the comment above SIZES_FILE)`).toBeDefined();
+  // Device details vary a little between browsers, so allow some slack.
+  for (const key of ["perTrial", "shared"] as const) {
+    expect(
+      Math.abs(measured[key] - stored[task][key]) / stored[task][key],
+      `${task}: ${key} is now about ${measured[key]} characters, not ${stored[task][key]}`,
+    ).toBeLessThan(0.25);
+  }
+}
+
 const NAMES: Record<string, string> = {
   PVT_BA: "PVT-BA", SART2: "SART2", VISUAL_SEARCH: "Visual Search", PRICES: "Prices",
   FNAME: "FNAME", FNAME_PAIRS: "FNAME-Pairs", MVLT: "mVLT",
@@ -153,6 +200,7 @@ for (const { task, value, params, rows } of CASES) {
     expect(trials[0]).toMatchObject({ activity_name: NAMES[task], participant_id: "P001", study_id: "demo-study" });
     expect(saved.M2C2_ASSESSMENT_00_TRIAL_DATA_OVERFLOW_00).toBe("");
     expect(JSON.parse(saved.M2C2_ASSESSMENT_00_SCORING_DATA_000).n_trials).toBe(trials.length);
+    checkTrialSize(task, saved);
   });
 }
 
@@ -253,6 +301,7 @@ for (const { task, value, params } of STOCK) {
     await playUntilSubmitted(page, task === "GRID_MEMORY" ? GRID : SWEEP);
     const saved = await fields(page);
     expect(JSON.parse(saved.M2C2_ASSESSMENT_00_TRIAL_DATA_000)).toMatchObject({ participant_id: "P001" });
+    checkTrialSize(task, saved);
   });
 }
 
@@ -380,6 +429,11 @@ test("after generating, a setup panel lists the link parameters and the data fie
   await expect(rows.nth(1)).toContainText("SART2");
   await expect(rows.nth(1)).toContainText("M2C2_ASSESSMENT_01_TRIAL_DATA_OVERFLOW_00");
   await expect(rows.nth(1)).toContainText("tutorial=false");
+  // Estimated size of a trial, so the experimenter can see how much Qualtrics will hold.
+  await expect(rows.nth(0)).toContainText("characters per trial");
+  await expect(rows.nth(1)).toContainText("overflow fields, which hold about");
+  await expect(panel).toContainText("at most 20,000 characters in one text field");
+  await expect(panel).toContainText("repeat in every trial");
   await expect(panel).toContainText("my-study");
   await expect(panel).toContainText(HOSTED_BASE);
   await expect(panel).not.toContainText("separate surveys");
@@ -468,4 +522,11 @@ test("with every offered default added, a custom task still runs and saves its d
   await playUntilSubmitted(page);
   const saved = await fields(page);
   expect(JSON.parse(saved.M2C2_ASSESSMENT_00_SCORING_DATA_000).n_trials).toBe(3);
+});
+
+test("every task row shows an estimate of the characters in one trial", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  const notes = await page.locator("#sortableTasks li .trial-size").allTextContents();
+  expect(notes).toHaveLength(11);
+  for (const note of notes) expect(note).toMatch(/^\u2248 [\d,]+ characters per trial$/);
 });

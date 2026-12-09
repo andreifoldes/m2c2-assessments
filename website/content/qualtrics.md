@@ -108,6 +108,8 @@ The scoring field differs by kind of task. For custom tasks it holds the summary
 
 **Check the overflow fields.** They should be empty. If they are not, join them to the other trials and reserve more fields next time. Qualtrics holds 20,000 characters per field, so the five overflow fields have a limit too: if you have fewer trial rows than `n_trials` in the scoring field, some were lost.
 
+**Size.** Qualtrics keeps at most 20,000 characters in one text field. A trial takes about 1,300 to 2,500 characters, depending on the task, so a task's trials cannot share one field; each trial has its own. About 1,050 to 1,150 characters of every trial are study, session and device details that repeat in each trial. The generator shows the estimate for each task: under its trial box, and again in the **Set up your survey** panel after you generate.
+
 A task's data is saved only when the task finishes and the page is submitted. A participant who closes the page mid-task leaves no data for that task.
 
 If a custom task's page is missing, or FNAME or FNAME-Pairs cannot load its images, the participant gets a button to continue and the scoring field records an `error`. Other failures, such as a lost connection mid-task, have no such button, so check this on your participants' devices.
@@ -143,6 +145,6 @@ npx playwright test tests/qualtrics.spec.ts  # run every task through a stand-in
 1. add it to `website/tasks.config.mjs` (this documents it);
 2. give its page an `embed=1` mode that posts `m2c2:complete` to the parent window (copy the block in `assessments/mvlt/index.js`);
 3. add an entry to `qualtrics/hosted-tasks.js`, saying which parameter the number box sets and how many data rows the task produces (it cannot be read from the code);
-4. add a case to `tests/qualtrics.spec.ts`.
+4. add a case to `tests/qualtrics.spec.ts`, then measure its trial size (the test file says how). The generator shows that size to experimenters.
 
 The check also fails if a task stops posting `m2c2:complete`, or if a parameter the generator relies on is renamed.

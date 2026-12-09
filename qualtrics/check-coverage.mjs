@@ -28,6 +28,14 @@ const upstreamTasks = new Set([...upstream.matchAll(/<li data-task="([A-Z0-9_]+)
 const problems = [];
 const fail = (message) => problems.push(message);
 
+// Every task needs a measured trial size, which the generator shows to experimenters.
+const sizes = JSON.parse(fs.readFileSync(path.join(dir, "trial-sizes.json"), "utf8"));
+for (const config of TASKS) {
+  if (!sizes[keyOf(config.id)]) {
+    fail(`${config.id}: no trial size in qualtrics/trial-sizes.json. Measure it: M2C2_MEASURE=1 npx playwright test tests/qualtrics.spec.ts --workers=1 -g "saves its results|upstream way"`);
+  }
+}
+
 for (const config of TASKS) {
   const key = keyOf(config.id);
 
