@@ -21,7 +21,7 @@ Cognitive assessments hosted on GitHub Pages, built with [m2c2kit](https://githu
 
 ## Run tasks in Qualtrics
 
-Open the [QSF generator](https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html), enter a number for each task you want, download the `.qsf` file, and import it into Qualtrics. It extends the [m2c2-project generator](https://github.com/m2c2-project/qualtrics-qsf-generator) so that the custom tasks here work as well as the four m2c2kit tasks.
+Open the [QSF generator](https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html), tick the tasks you want, download the `.qsf` file, and import it into Qualtrics. It extends the [m2c2-project generator](https://github.com/m2c2-project/qualtrics-qsf-generator) so that the custom tasks here work as well as the four m2c2kit tasks.
 
 Read the **[Qualtrics guide](https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics)** before collecting data: it covers parameters, participant IDs, where the data goes, and how to freeze task versions during a study.
 

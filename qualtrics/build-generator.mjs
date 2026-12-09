@@ -38,7 +38,7 @@ const listItems = Object.entries(tasks)
                 </div>
                 <div>
                     <input type="number" id="${key}" name="${key}" required min="0" value="0">
-                    <label for="${key}" style="font-size: 0.75em; color: #666; margin-top: 2px;">0 = off; try ${task.suggested}<br>${task.box}</label>
+                    <label for="${key}" style="font-size: 0.75em; color: #666; margin-top: 2px;">try ${task.suggested}<br>${task.box}</label>
                 </div>
                 <textarea id="${key}_PARAMS" name="${key}_PARAMS" rows="4" cols="50"
                     placeholder="${task.requires ? `${task.requires}=https://your-host/path/ (required)` : "Additional Parameters"}"></textarea>
@@ -51,7 +51,7 @@ edit("<h1>M2C2 Qualtrics QSF Generator</h1>", `<h1>M2C2 Qualtrics QSF Generator<
     <p class="instructions"><strong>Extended edition</strong> for
     <a href="https://github.com/andreifoldes/m2c2-assessments">m2c2-assessments</a>, based on the
     <a href="https://github.com/m2c2-project/qualtrics-qsf-generator">m2c2-project generator</a> (MIT).
-    The tasks marked <em>hosted page</em> are off (0) until you enter a number.
+    Tick the tasks you want in your survey. The tasks marked <em>hosted page</em> start unticked.
     See the <a href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics">Qualtrics guide</a>.</p>`);
 
 edit(
@@ -72,13 +72,37 @@ edit(
         <div class="auto-next-container">`,
 );
 
-edit(`value="2026_03_25">`, `value="2026_03_25_hosted1">`);
+edit(`value="2026_03_25">`, `value="2026_03_25_hosted2">`);
 
-// Upstream's comparator shuffles zero-trial tasks among themselves, which
-// would raise the "Tasks Reordered" dialog on every run with several unused.
+// Upstream moves tasks with 0 trials to the bottom and says so in a dialog.
+// Tasks that are not ticked are now left out of the survey instead
+// (m2c2PrepareActivities), so the rows stay where the experimenter put them.
+edit(`return aTrials === 0 ? 1 : bTrials === 0 ? -1 : 0;`, `return 0;`);
+
+// The tick box is an <input> too: look only at the number box.
+{
+  const before = "querySelector('input')";
+  const count = html.split(before).length - 1;
+  if (count !== 5) throw new Error(`Expected 5 reads of a row's first input, found ${count}`);
+  html = html.split(before).join(`querySelector('input[type="number"]')`);
+}
+
 edit(
-  `return aTrials === 0 ? 1 : bTrials === 0 ? -1 : 0;`,
-  `return (aTrials === 0) - (bTrials === 0);`,
+  "You must have at least one task with trials greater than 0.",
+  "Tick at least one task and give it a number of trials above 0.",
+);
+
+edit(
+  "        .task-name-container {",
+  `        .task-list li { width: 650px; }
+        .task-list li input.task-include {
+            width: auto;
+            margin: 0 14px 0 0;
+            transform: scale(1.4);
+            cursor: pointer;
+        }
+        .task-list li.task-off { opacity: 0.55; }
+        .task-name-container {`,
 );
 
 edit(
@@ -94,13 +118,51 @@ edit(
 );
 
 if (extension.includes("</script")) throw new Error("hosted-tasks.js cannot be inlined");
+
+// One tick box per task. Ticking restores a sensible number of trials,
+// unticking sets it to 0 (the task is then left out), and typing a number
+// ticks or unticks the box to match.
+const tickBoxes = `    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('#sortableTasks li').forEach(function (row) {
+                const number = row.querySelector('input[type="number"]');
+                const hosted = M2C2_HOSTED_TASKS[row.dataset.task];
+                number.dataset.suggested = Number(number.value) > 0 ? number.value : String(hosted ? hosted.suggested : 10);
+
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.className = 'task-include';
+                box.title = 'Include this task in the survey';
+                box.setAttribute('aria-label', 'Include ' + row.querySelector('span').textContent);
+                box.checked = Number(number.value) > 0;
+                row.insertBefore(box, row.firstChild);
+
+                function show() { row.classList.toggle('task-off', !box.checked); }
+                box.addEventListener('change', function () {
+                    if (box.checked) {
+                        if (!(Number(number.value) > 0)) number.value = number.dataset.suggested;
+                    } else {
+                        if (Number(number.value) > 0) number.dataset.suggested = number.value;
+                        number.value = 0;
+                    }
+                    show();
+                });
+                number.addEventListener('input', function () {
+                    box.checked = Number(number.value) > 0;
+                    show();
+                });
+                show();
+            });
+        });
+    </script>
+`;
 edit(
   `    <script>
         // ============================================================
         // M2C2 LIBRARY VERSION CONFIGURATION`,
   `    <script>
 ${extension}    </script>
-
+${tickBoxes}
     <script>
         // ============================================================
         // M2C2 LIBRARY VERSION CONFIGURATION`,
