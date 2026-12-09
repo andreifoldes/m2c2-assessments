@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Run tasks in Qualtrics | m2c2-assessments</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Run tasks in Qualtrics | m2c2-assessments"><meta data-rh="true" name="description" content="You can put any task on this site into a Qualtrics survey without writing code. A web page builds a .qsf survey file, and you import that file into Qualtrics."><meta data-rh="true" property="og:description" content="You can put any task on this site into a Qualtrics survey without writing code. A web page builds a .qsf survey file, and you import that file into Qualtrics."><link data-rh="true" rel="canonical" href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics"><link data-rh="true" rel="alternate" href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics" hreflang="en"><link data-rh="true" rel="alternate" href="https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Run tasks in Qualtrics","item":"https://andreifoldes.github.io/m2c2-assessments/docs/qualtrics"}]}</script><link rel="stylesheet" href="/m2c2-assessments/docs/assets/css/styles.f371aa39.css">
-<script src="/m2c2-assessments/docs/assets/js/runtime~main.6bae20b0.js" defer="defer"></script>
+<script src="/m2c2-assessments/docs/assets/js/runtime~main.98e9a79e.js" defer="defer"></script>
 <script src="/m2c2-assessments/docs/assets/js/main.2a8180c6.js" defer="defer"></script>
 </head>
 <body>
@@ -22,8 +22,9 @@
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-build-the-survey-file">1. Build the survey file<a href="#1-build-the-survey-file" class="hash-link" aria-label="Direct link to 1. Build the survey file" title="Direct link to 1. Build the survey file" translate="no">​</a></h2>
 <ol>
 <li class="">Open the <strong><a href="https://andreifoldes.github.io/m2c2-assessments/qualtrics/qsf-generator.html" target="_blank" rel="noopener noreferrer" class="">QSF generator</a></strong>.</li>
-<li class="">Enter a number for each task you want. <code>0</code> leaves a task out. The custom tasks start at <code>0</code>.</li>
-<li class="">Drag tasks into the order participants should see them.</li>
+<li class=""><strong>Tick the box</strong> next to each task you want in the survey. The four m2c2kit tasks start ticked and the custom tasks start unticked. Unticked tasks are left out of the survey.</li>
+<li class="">Set the number next to each ticked task (see the table below). Ticking a box fills in a suggested number, and typing <code>0</code> unticks it again.</li>
+<li class="">Drag the tasks into the order participants should see them.</li>
 <li class="">Add any extra parameters as <code>key=value</code> pairs, separated by commas.</li>
 <li class="">Enter a <strong>Study ID</strong>.</li>
 <li class="">Tick <strong>Auto Next/Submit</strong> (recommended), so the survey advances when a task ends.</li>
@@ -186,7 +187,7 @@
 
 
 <table><thead><tr><th>Field name</th><th>Contents</th></tr></thead><tbody><tr><td><code>M2C2_ASSESSMENT_00_TRIAL_DATA_000</code></td><td>First trial of the first task, as JSON</td></tr><tr><td><code>M2C2_ASSESSMENT_00_SCORING_DATA_000</code></td><td>Summary for the first task, as JSON</td></tr><tr><td><code>M2C2_ASSESSMENT_00_TRIAL_DATA_OVERFLOW_00</code> to <code>_04</code></td><td>Custom tasks only. JSON lists of any trials beyond the reserved fields</td></tr></tbody></table>
-<p><code>00</code> is the task&#x27;s position in the survey, starting at zero. Every trial also records <code>study_id</code>, <code>activity_name</code>, <code>participant_id</code>, <code>session_id</code>, <code>group</code>, <code>wave</code> and <code>qsf_gen_version</code>.</p>
+<p><code>00</code> is the task&#x27;s position among the tasks you ticked, starting at zero. Every trial also records <code>study_id</code>, <code>activity_name</code>, <code>participant_id</code>, <code>session_id</code>, <code>group</code>, <code>wave</code> and <code>qsf_gen_version</code>.</p>
 <p>The scoring field differs by kind of task. For custom tasks it holds the summary that task produces, plus <code>n_trials</code>.</p>
 <p><strong>Check the overflow fields.</strong> They should be empty. If they are not, join them to the other trials and reserve more fields next time. Qualtrics holds 20,000 characters per field, so the five overflow fields have a limit too: if you have fewer trial rows than <code>n_trials</code> in the scoring field, some were lost.</p>
 <p>A task&#x27;s data is saved only when the task finishes and the page is submitted. A participant who closes the page mid-task leaves no data for that task.</p>
