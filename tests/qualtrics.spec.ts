@@ -154,13 +154,14 @@ function checkTrialSize(task: string, saved: Record<string, string>) {
 }
 
 const NAMES: Record<string, string> = {
-  PVT_BA: "PVT-BA", SART2: "SART2", VISUAL_SEARCH: "Visual Search", PRICES: "Prices",
+  PVT_BA: "PVT-BA", SART2: "SART2", DSST: "DSST", VISUAL_SEARCH: "Visual Search", PRICES: "Prices",
   FNAME: "FNAME", FNAME_PAIRS: "FNAME-Pairs", FNAME_PAIRS_DELAYED: "FNAME-Pairs", MVLT: "mVLT",
 };
 
 const CASES = [
   { task: "PVT_BA", value: 60, params: "max_duration_seconds=8,tutorial=false", rows: null },
   { task: "SART2", value: 3, params: "instructions=false", rows: 3 },
+  { task: "DSST", value: 150, params: "duration_seconds=12,tutorial=false", rows: null },
   { task: "VISUAL_SEARCH", value: 2, params: "tutorial=false,feedback_duration_ms=100,iti_ms=50", rows: 2 },
   { task: "PRICES", value: 2, params: "tutorial=false,learning_duration_ms=300", rows: 2 },
   { task: "FNAME", value: 3, params: "show_tutorial=false,learning_duration_ms=300,delay_seconds=0", rows: 15 },
@@ -424,7 +425,7 @@ test("every task has a tick box: the four stock tasks start ticked, the custom t
       (row.querySelector("input.task-include") as HTMLInputElement).checked,
     ]),
   );
-  expect(state.length).toBe(12);
+  expect(state.length).toBe(13);
   const ticked = state.filter(([, on]) => on).map(([task]) => task);
   expect(ticked).toEqual(["SYMBOL_SEARCH", "GRID_MEMORY", "COLOR_DOTS", "COLOR_SHAPES"]);
 });
@@ -614,6 +615,6 @@ test("with every offered default added, a custom task still runs and saves its d
 test("every task row shows an estimate of the characters in one trial", async ({ page }) => {
   await page.goto("/qualtrics/qsf-generator.html");
   const notes = await page.locator("#sortableTasks li .trial-size").allTextContents();
-  expect(notes).toHaveLength(12);
+  expect(notes).toHaveLength(13);
   for (const note of notes) expect(note).toMatch(/^\u2248 [\d,]+ characters per trial$/);
 });

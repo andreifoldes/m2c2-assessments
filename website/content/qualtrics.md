@@ -40,6 +40,7 @@ Below the download link, the page shows a **Set up your survey** panel for the t
 | Color Shapes | number of trials (even) | 12 |
 | PVT-BA | data fields to reserve. The task is adaptive, so this does not change its length | 150 |
 | SART2 | `test_trials` | 72 |
+| DSST | data fields to reserve, one per answer. The task is timed, so this does not change its length | 150 |
 | Visual Search | `number_of_trials` | 20 |
 | Prices | `number_of_items` (39 at most) | 10 |
 | FNAME | `number_of_pairs` (40 at most) | 6 |

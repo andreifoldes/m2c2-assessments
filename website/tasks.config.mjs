@@ -180,6 +180,47 @@ export const TASKS = [
     },
   },
   {
+    id: "dsst",
+    title: "DSST",
+    kind: "custom",
+    duration: "~150 s (120 s test)",
+    launchPath: "assessments/dsst/",
+    sourceFile: "assessments/dsst/dsst.js",
+    wrapperFile: "assessments/dsst/index.js",
+    blurb:
+      "Digit Symbol Substitution Test. A key at the top of the screen pairs 9 symbols with the digits 1-9. Below it, a row of 9 shuffled symbols is answered from left to right by tapping the matching digit, and a new row appears when it is full. An untimed practice row with different symbols comes first. The score is the number of correct responses in 120 seconds.",
+    reference:
+      "[Jaeger, 2018](https://doi.org/10.1097/JCP.0000000000000941) · [OCTAL DSST](https://octalportal.com/demo-dsst/) — re-implementation with newly drawn symbols",
+    wrapperParamDocs: {
+      tutorial: {
+        type: "string",
+        default: "true",
+        description:
+          "Set to `false` or `0` to skip the instructions and the practice row (alias for `show_tutorial`). The task starts at the \"I am ready\" screen.",
+      },
+    },
+    extraSections: [
+      {
+        title: "Score",
+        body: [
+          "The score is reported as `n_correct`, with `n_responses`, `n_errors` and `test_duration_s`. Practice responses are in the trial data (`block` is `practice`) but not in the score. The fields appear in `data` of the callback POST, in `summary` of the `embed=1` message, and so in the Qualtrics scoring field.",
+          "",
+          "As in the original, answers get no accuracy feedback and cannot be changed.",
+        ].join("\n"),
+      },
+      {
+        title: "Differences from the original",
+        body: [
+          "- The symbols are new drawings, so scores are not directly comparable with the original's.",
+          "- The layout is portrait, for phones. Responses count when the finger or mouse button goes down, not when it is released.",
+          "- The original's \"continue\" and \"I am ready\" screens before the test are merged into one.",
+          "- `randomize_key=true` is an addition. The default fixed key lets people learn it over repeated sessions.",
+          "- `keypad=grid` is an addition. It replaces the row of 9 digit buttons with a 3x3 keypad, whose buttons are about three times as wide. Do not mix scores from the two layouts.",
+        ].join("\n"),
+      },
+    ],
+  },
+  {
     id: "prices",
     title: "Prices",
     kind: "custom",
