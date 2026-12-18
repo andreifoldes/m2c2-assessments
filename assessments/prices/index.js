@@ -77,6 +77,14 @@ if (imagesEnabled) {
   let stimuliBaseUrl =
     params.get("stimuli_base_url") ||
     (isLocalHost ? LOCAL_STIMULI_BASE_URL : DEMO_STIMULI_BASE_URL);
+  // Decode a base URL that arrived percent-encoded (https%3A%2F%2F...).
+  if (/^https?%3A/i.test(stimuliBaseUrl)) {
+    try {
+      stimuliBaseUrl = decodeURIComponent(stimuliBaseUrl);
+    } catch (e) {
+      // Malformed escape: keep the raw value; the load error will name it.
+    }
+  }
   if (!stimuliBaseUrl.endsWith("/")) stimuliBaseUrl += "/";
   const entries = await Promise.all(
     Object.entries(ITEM_IMAGES).map(async ([item, file]) => {
