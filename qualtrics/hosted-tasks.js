@@ -86,6 +86,15 @@ const M2C2_HOSTED_TASKS = {
       m2c2Number(p.test_trials, value) +
       (m2c2IsOn(p.tutorial) ? m2c2Number(p.training_trials, 18) : 0),
   },
+  DSST: {
+    path: "dsst",
+    name: "DSST",
+    param: null,
+    box: "data rows to reserve, one per answer (the task is timed, so this does not change its length)",
+    suggested: 150,
+    rowsNote: "the number in the box; participants give 9 practice answers plus as many as they can in the time limit",
+    rows: (value) => value,
+  },
   VISUAL_SEARCH: {
     path: "visual-search",
     name: "Visual Search",

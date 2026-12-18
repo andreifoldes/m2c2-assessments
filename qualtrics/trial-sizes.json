@@ -7,6 +7,10 @@
     "perTrial": 2100,
     "shared": 1150
   },
+  "DSST": {
+    "perTrial": 1450,
+    "shared": 1050
+  },
   "FNAME": {
     "perTrial": 1350,
     "shared": 1050
