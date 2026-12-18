@@ -285,8 +285,8 @@ Stimuli are drawn from the [Chicago Face Database](https://www.chicagofaces.org/
 
 ### Phases
 
-1. **Learning** (`phase=learning`, default) — Each of the 20 faces is shown with its name for `learning_duration_ms`, with a blank `isi_ms` between pairs, followed by an immediate cued-recall test (face shown, name recalled). Set `immediate_test=false` to end after study.
-2. **Delayed recall** (`phase=delayed`) — Launched as a fresh session. Cued recall only, on the seeded-random subset defined by `subset_size` + `subset_seed` (defaults to all 20 pairs).
+1. **Learning** (`phase=learning`, default) — Each of the 20 faces (or the `learning_size` pairs of a shorter run) is shown with its name for `learning_duration_ms`, with a blank `isi_ms` between pairs, followed by an immediate cued-recall test (face shown, name recalled). Set `immediate_test=false` to end after study.
+2. **Delayed recall** (`phase=delayed`) — Launched as a fresh session. Cued recall only, on the seeded-random subset of the learned pairs defined by `subset_size` + `subset_seed` (defaults to all learned pairs).
 
 Response mode is `choice` (default; 4-alternative forced choice — the correct name plus 3 gender-matched lures from the same list. The lure set is fixed per pair across sessions, but the option order is re-randomized) or `typed` (free recall via keyboard; scored strictly and with an edit-distance-1 leniency).
 
@@ -301,7 +301,8 @@ Response mode is `choice` (default; 4-alternative forced choice — the correct 
 | `phase` | string | `learning` | `learning` (study + immediate recall) or `delayed` (recall only). |
 | `list` | number | `1` | Which of the 4 pre-constructed balanced lists (1–4). Must match across a participant's sessions. |
 | `response_mode` | string | `choice` | `choice` (4-AFC) or `typed` (free recall). |
-| `subset_size` | number | `20` | Number of pairs tested in the delayed phase. |
+| `learning_size` | number | `20` | Number of pairs studied and tested in the learning phase (4 to 20), a seeded subset of the list. Delayed recall draws from the same pool, so `learning_size`, `subset_size` and `subset_seed` must match across a participant's sessions. Lure names come from the pool. |
+| `subset_size` | number | `20` | Number of pairs tested in the delayed phase, out of the learned pairs. |
 | `subset_seed` | number | `0` | Seed for the deterministic delayed subset. Must match across a participant's sessions. |
 | `subset_complement` | string | `0` | Set to `1` to test the pairs NOT in the seeded subset — two delayed sessions with the same size/seed and complement `0`/`1` cover disjoint halves of the list. |
 | `allow_skip` | string | `true` | Typed mode: show an "I don't know" button so participants can pass without guessing (recorded as `skipped=true`, scored incorrect). Empty submits are ignored while skip is available. |

@@ -16,7 +16,7 @@ import {
   buildOptions,
   activeTypedCorrectCount,
   TYPED_LENIENT_DISTANCE_DEFAULT,
-} from "./stimuli.js?v=5";
+} from "./stimuli.js?v=6";
 
 // m2c2kit standard palette
 const SCENE_BG = [255, 255, 255, 1];
@@ -54,11 +54,20 @@ export class FaceNamePairs extends Game {
         type: "number",
         description: "Which of the 4 pre-constructed balanced lists (1-4)",
       },
+      learning_size: {
+        default: 20,
+        type: "number",
+        description:
+          "Number of pairs studied and tested in the learning phase (4 to 20; a " +
+          "deterministic seeded subset of the list). The delayed phase draws " +
+          "from the same pool, so it must match across a participant's sessions",
+      },
       subset_size: {
         default: 20,
         type: "number",
         description:
-          "Number of pairs tested in the delayed phase (deterministic seeded subset)",
+          "Number of pairs tested in the delayed phase (deterministic seeded " +
+          "subset of the learned pairs)",
       },
       subset_seed: {
         default: 0,
@@ -224,6 +233,10 @@ export class FaceNamePairs extends Game {
         response_mode: {
           type: "string",
           description: "typed | choice",
+        },
+        learning_size: {
+          type: "integer",
+          description: "Learning-pool size parameter echoed for provenance",
         },
         subset_size: {
           type: "integer",
@@ -628,6 +641,7 @@ export class FaceNamePairs extends Game {
     this.addTrialData("face_age_rated", pair.age_rated);
     this.addTrialData("face_attractive", pair.attractive);
     this.addTrialData("response_mode", this.getParameter("response_mode"));
+    this.addTrialData("learning_size", this.getParameter("learning_size"));
     this.addTrialData("subset_size", this.getParameter("subset_size"));
     this.addTrialData("subset_seed", this.getParameter("subset_seed"));
     this.addTrialData("subset_complement", this.getParameter("subset_complement"));

@@ -52,6 +52,7 @@ export function buildParamHints() {
     const own = registry?.param; // the number box sets this one
     const hidden = new Set([
       ...NOT_OFFERED,
+      ...(registry?.hide ?? []),
       ...(task.kind === "m2c2kit" ? SET_BY_GENERATOR : []),
       ...(own ? [own] : []),
     ]);
@@ -84,6 +85,23 @@ export function buildParamHints() {
       });
     }
     if (list.length) hints[key] = list;
+  }
+
+  // A second row of a task (FNAME-Pairs delayed recall) offers its first
+  // row's parameters, less the ones it hides or sets from its number box.
+  for (const [key, entry] of Object.entries(hosted)) {
+    if (!entry.variantOf || !hints[entry.variantOf]) continue;
+    const hidden = new Set([...(entry.hide ?? []), ...(entry.param ? [entry.param] : []), ...Object.keys(entry.force ?? {})]);
+    // A required address is copied from the first row; offering a placeholder would overwrite it.
+    const own = hints[entry.variantOf].filter((hint) => !hidden.has(hint.name) && !hint.required);
+    // The first row hides the parameter its own number box sets; this row's box sets another.
+    const base = hosted[entry.variantOf];
+    const task = TASKS.find((config) => keyOf(config.id) === entry.variantOf);
+    const spec = task ? resolveTask(task).schema[base.param] : null;
+    if (spec && !hidden.has(base.param) && simple(spec.default)) {
+      own.push({ name: base.param, default: spec.default, description: firstSentence(spec.description) });
+    }
+    hints[key] = own;
   }
   return hints;
 }

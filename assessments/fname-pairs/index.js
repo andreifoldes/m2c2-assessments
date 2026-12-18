@@ -3,12 +3,13 @@ import { Session } from "@m2c2kit/session";
 // cache-consistent: bump all "?v=" together (index.html, index.js,
 // fname-pairs.js) when releasing changes, or browsers may mix stale and
 // fresh modules.
-import { FaceNamePairs } from "./fname-pairs.js?v=5";
+import { FaceNamePairs } from "./fname-pairs.js?v=6";
 import {
   activeTypedCorrectCount,
-  selectSubset,
+  learningPool,
+  selectPairs,
   TYPED_LENIENT_DISTANCE_DEFAULT,
-} from "./stimuli.js?v=5";
+} from "./stimuli.js?v=6";
 
 let webcamModule = null;
 let webgazerModule = null;
@@ -27,6 +28,10 @@ const debugMode = !token || !callbackUrl;
 const phase = params.get("phase") === "delayed" ? "delayed" : "learning";
 const responseMode = params.get("response_mode") === "typed" ? "typed" : "choice";
 const listId = Math.min(4, Math.max(1, parseInt(params.get("list") || "1", 10) || 1));
+// Pairs studied in the learning phase: a seeded subset of the 20-pair list.
+// The delayed phase draws its own subset from this same pool, so
+// learning_size, subset_size and subset_seed must match across sessions.
+const learningSize = parseInt(params.get("learning_size") || "20", 10) || 20;
 const subsetSize = parseInt(params.get("subset_size") || "20", 10) || 20;
 const subsetSeed = parseInt(params.get("subset_seed") || "0", 10) || 0;
 const subsetComplement =
@@ -80,12 +85,15 @@ async function loadListAndImages() {
     throw new Error(`List ${listId} not found in lists.json`);
   }
 
-  // Delayed phase tests only a deterministic subset (or its complement);
-  // fetch just those images.
-  const pairs =
-    phase === "delayed"
-      ? selectSubset(list.pairs, subsetSize, subsetSeed, subsetComplement)
-      : [...list.pairs].sort((a, b) => a.pair_id - b.pair_id);
+  // Fetch only the images this session uses: the learning pool, or for the
+  // delayed phase the seeded subset (or its complement) of that pool.
+  const pairs = selectPairs(list.pairs, {
+    phase,
+    learningSize,
+    subsetSize,
+    subsetSeed,
+    complement: subsetComplement,
+  });
   if (pairs.length === 0) {
     throw new Error(
       "Subset selection left no pairs to test (subset_complement=1 with " +
@@ -129,7 +137,8 @@ async function loadListAndImages() {
   }
 
   if (overlay) overlay.classList.add("hidden");
-  return { pairs: withImages, allNames: list.pairs.map((p) => ({
+  // Lures come from the pool, so every name a participant sees was studied.
+  return { pairs: withImages, allNames: learningPool(list.pairs, learningSize, subsetSeed).map((p) => ({
     pair_id: p.pair_id,
     name: p.name,
     gender: p.gender,
@@ -154,6 +163,7 @@ const paramOverrides = {
   phase,
   response_mode: responseMode,
   list_id: listId,
+  learning_size: learningSize,
   subset_size: subsetSize,
   subset_seed: subsetSeed,
   subset_complement: subsetComplement,
@@ -303,6 +313,7 @@ function computeSummary(trials) {
     phase,
     list_id: listId,
     response_mode: responseMode,
+    learning_size: learningSize,
     subset_size: subsetSize,
     subset_seed: subsetSeed,
     subset_complement: subsetComplement,

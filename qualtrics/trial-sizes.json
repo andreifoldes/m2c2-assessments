@@ -15,6 +15,10 @@
     "perTrial": 1800,
     "shared": 1050
   },
+  "FNAME_PAIRS_DELAYED": {
+    "perTrial": 1800,
+    "shared": 1050
+  },
   "GRID_MEMORY": {
     "perTrial": 2500,
     "shared": 1150

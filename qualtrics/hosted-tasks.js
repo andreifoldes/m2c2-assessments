@@ -25,6 +25,30 @@ const m2c2Number = (value, fallback) => {
 const m2c2IsOn = (value) =>
   value !== undefined && value !== "false" && value !== "0";
 
+const m2c2IsDelayed = (p) => p.phase === "delayed";
+const m2c2FnamePairsPool = (n) => Math.min(20, Math.max(4, m2c2Number(n, 20)));
+
+/**
+ * Data rows of an FNAME-Pairs session.
+ *   learning row   `value` is the pairs studied (the pool); 2 rows per pair
+ *                  and round. With phase=delayed in its box it tests the
+ *                  seeded subset of that pool instead.
+ *   delayed row    `value` is the pairs tested, out of the pool set in
+ *                  `learning_size` (copied from the learning row).
+ */
+function m2c2FnamePairsRows(value, p, isDelayedRow) {
+  const delayed = isDelayedRow || m2c2IsDelayed(p);
+  if (!delayed) {
+    const rounds = parseFloat(p.criterion_prop) > 0 ? m2c2Number(p.max_learning_rounds, 3) : 1;
+    return 2 * m2c2FnamePairsPool(value) * rounds;
+  }
+  const pool = m2c2FnamePairsPool(isDelayedRow ? p.learning_size : value);
+  const size = Math.min(pool, m2c2Number(p.subset_size, isDelayedRow ? value : pool));
+  // Same rule as the task: only "1" or "true" select the complement.
+  const complement = p.subset_complement === "1" || p.subset_complement === "true";
+  return complement ? pool - size : size;
+}
+
 /**
  * path       folder under the base URL
  * param      URL parameter set from the generator's number box (null: none)
@@ -32,7 +56,13 @@ const m2c2IsOn = (value) =>
  * suggested  value to enter in the box
  * rows       number of per-trial data fields to create
  * rowsNote   the same rule in words, for the docs
- * max        largest value of `param` the task has stimuli for
+ * max, min   range of `param` the task has stimuli for
+ * label      name in the generator's list, when it differs from `name`
+ * variantOf  another entry this one is a second row of (same page, other settings)
+ * force      URL parameters always set for this row
+ * inherit    parameters copied from the `variantOf` row when this row omits them
+ * hide       parameters left out of the row's parameter list
+ * placeholder  text for the row's empty parameter box
  */
 const M2C2_HOSTED_TASKS = {
   PVT_BA: {
@@ -89,24 +119,38 @@ const M2C2_HOSTED_TASKS = {
   FNAME_PAIRS: {
     path: "fname-pairs",
     name: "FNAME-Pairs",
-    param: "subset_size",
-    box: "subset_size (pairs tested when phase=delayed; learning always uses 20)",
-    suggested: 20,
+    label: "FNAME-Pairs (learning)",
+    param: "learning_size",
+    min: 4,
+    max: 20,
+    box: "learning_size (pairs to study, 4 to 20)",
+    suggested: 10,
     requires: "stimuli_base_url",
-    rowsNote: "learning: 40 per round (up to `max_learning_rounds` when `criterion_prop` is above 0); delayed: one per tested pair",
-    rows: (value, p) => {
-      if (p.phase === "delayed") {
-        const size = Math.min(20, m2c2Number(p.subset_size, value));
-        // Same rule as the task: only "1" or "true" select the complement.
-        const complement = p.subset_complement === "1" || p.subset_complement === "true";
-        return complement ? 20 - size : size;
-      }
-      const rounds =
-        parseFloat(p.criterion_prop) > 0
-          ? m2c2Number(p.max_learning_rounds, 3)
-          : 1;
-      return 40 * rounds;
-    },
+    // Shown in the box instead of the list of parameters when it is empty.
+    // `subset_size` and `subset_complement` only matter for delayed recall.
+    hide: ["phase", "subset_size", "subset_complement"],
+    rowsNote: "learning: 2 per pair per round (up to `max_learning_rounds` when `criterion_prop` is above 0)",
+    rows: (value, p) => m2c2FnamePairsRows(value, p, false),
+  },
+  // The same page as FNAME_PAIRS, run as delayed recall. A second row lets one
+  // survey hold both sessions, with other tasks in between.
+  FNAME_PAIRS_DELAYED: {
+    variantOf: "FNAME_PAIRS",
+    path: "fname-pairs",
+    name: "FNAME-Pairs",
+    label: "FNAME-Pairs (delayed recall)",
+    force: { phase: "delayed" },
+    // Copied from the FNAME-Pairs row when this row does not set them: they
+    // must be identical across the two sessions.
+    inherit: ["stimuli_base_url", "list", "response_mode", "subset_seed", "learning_size"],
+    param: "subset_size",
+    box: "subset_size (pairs tested, from those learned)",
+    suggested: 10,
+    requires: "stimuli_base_url",
+    placeholder: "Optional. stimuli_base_url, list, response_mode, subset_seed and learning_size are copied from the FNAME-Pairs (learning) row.",
+    hide: ["phase", "learning_size", "criterion_prop", "max_learning_rounds", "restudy_scope", "immediate_test", "learning_duration_ms", "isi_ms", "allow_tap_advance"],
+    rowsNote: "delayed: one per tested pair",
+    rows: (value, p) => m2c2FnamePairsRows(value, p, true),
   },
   MVLT: {
     path: "mvlt",
@@ -145,6 +189,10 @@ function m2c2RunHosted(ctx) {
   const extra = ctx.parseParams(ctx.addParams);
   Object.keys(extra).forEach(function (key) {
     query.set(key, extra[key]);
+  });
+  const forced = ctx.task.force || {};
+  Object.keys(forced).forEach(function (key) {
+    query.set(key, forced[key]);
   });
   query.set("embed", "1");
 
@@ -271,6 +319,39 @@ function m2c2FitColorShapes(activity) {
   return Object.assign({}, activity, { params: kept.join(",") });
 }
 
+/**
+ * A second row of a task (FNAME-Pairs delayed recall) takes the settings that
+ * must match its first row from it, so they are typed once. Returns the
+ * activity with `params` filled in, and `force` shown in the saved parameters.
+ */
+function m2c2InheritParams(activity, task, activities) {
+  if (!task.variantOf && !task.force) return activity;
+  const own = m2c2ParseParams(activity.params);
+  const parts = String(activity.params || "")
+    .split(",")
+    .filter(function (pair) {
+      return pair.trim() !== "";
+    });
+  const source = task.variantOf
+    ? activities.find(function (other) {
+        return other.task === task.variantOf && m2c2Number(other.trials, 0) > 0;
+      })
+    : null;
+  const from = source ? m2c2ParseParams(source.params) : {};
+  (task.inherit || []).forEach(function (key) {
+    if (own[key] === undefined && from[key] !== undefined) parts.push(key + "=" + from[key]);
+  });
+  // The number box of the first row is its pool size, which the delayed row needs.
+  if (source && own.learning_size === undefined && from.learning_size === undefined && (task.inherit || []).indexOf("learning_size") !== -1) {
+    const pool = m2c2Number(source.trials, 0);
+    if (pool > 0) parts.push("learning_size=" + pool);
+  }
+  Object.keys(task.force || {}).forEach(function (key) {
+    parts.push(key + "=" + task.force[key]);
+  });
+  return Object.assign({}, activity, { params: parts.join(",") });
+}
+
 function m2c2PrepareActivities(activities) {
   // Tasks that are not ticked have no trials: leave them out of the survey.
   return activities
@@ -283,11 +364,14 @@ function m2c2PrepareActivities(activities) {
     const value = m2c2Number(activity.trials, 0);
     if (!task || value <= 0) return activity;
 
-    const params = m2c2ParseParams(activity.params);
+    const withInherited = m2c2InheritParams(activity, task, activities);
+    const params = m2c2ParseParams(withInherited.params);
     const rows = task.rows(value, params);
     const size = m2c2Number(params[task.param], value);
     let problem = null;
-    if (task.max && size > task.max) {
+    if (task.min && size < task.min) {
+      problem = task.name + " needs at least " + task.min + " (" + task.param + "); you asked for " + size + ".";
+    } else if (task.max && size > task.max) {
       problem = task.name + " has stimuli for at most " + task.max + " (" + task.param + "); you asked for " + size + ".";
     } else if (task.requires && !params[task.requires]) {
       problem = task.name + " needs " + task.requires + "=... in its additional parameters.";
@@ -302,7 +386,7 @@ function m2c2PrepareActivities(activities) {
     }
     // Extra fields catch trials beyond the reserved rows.
     const trials = rows + M2C2_OVERFLOW_FIELDS;
-    return Object.assign({}, activity, { trials: trials, hosted: { value: value, rows: rows } });
+    return Object.assign({}, withInherited, { trials: trials, hosted: { value: value, rows: rows } });
   });
 }
 
@@ -358,8 +442,8 @@ function m2c2ExtendQSF(qsf, activities, baseUrl) {
 
   const urlInfo = {};
   Object.keys(M2C2_HOSTED_TASKS).forEach(function (key) {
-    const { name, path, param } = M2C2_HOSTED_TASKS[key];
-    urlInfo[key] = { name, path, param };
+    const { name, path, param, force } = M2C2_HOSTED_TASKS[key];
+    urlInfo[key] = { name, path, param, force };
   });
   const helpers = [
     "const M2C2_HOSTED = " + JSON.stringify(urlInfo) + ";",

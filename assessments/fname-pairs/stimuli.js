@@ -107,6 +107,35 @@ export function selectSubset(pairs, subsetSize, subsetSeed, complement = false) 
   return sorted.filter((p) => !chosenIds.has(p.pair_id));
 }
 
+/** Fewest pairs a choice-mode test can use: the target plus 3 lures. */
+export const MIN_LEARNING_SIZE = 4;
+
+/**
+ * The pairs a participant studies. `learningSize` is a deterministic seeded
+ * subset of the list (20 = the whole list), so a shorter learning phase and
+ * the delayed session later pick the same pairs from the same URL parameters.
+ */
+export function learningPool(pairs, learningSize, subsetSeed) {
+  const size = Math.min(
+    pairs.length,
+    Math.max(MIN_LEARNING_SIZE, Math.floor(Number(learningSize)) || pairs.length),
+  );
+  return selectSubset(pairs, size, subsetSeed, false);
+}
+
+/**
+ * Pairs for one session. Learning studies and tests the whole pool; delayed
+ * recall tests the seeded subset (or its complement) of that same pool.
+ */
+export function selectPairs(
+  pairs,
+  { phase, learningSize, subsetSize, subsetSeed, complement = false },
+) {
+  const pool = learningPool(pairs, learningSize, subsetSeed);
+  if (phase !== "delayed") return pool;
+  return selectSubset(pool, subsetSize, subsetSeed, complement);
+}
+
 /**
  * Deterministic test presentation order. Salted by phase (so immediate and
  * delayed orders differ) and by learning round (criterion-mode retests).
