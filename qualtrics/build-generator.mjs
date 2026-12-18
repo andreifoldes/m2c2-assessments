@@ -37,7 +37,7 @@ const listItems = Object.entries(tasks)
   .map(
     ([key, task]) => `            <li data-task="${key}">
                 <div class="task-name-container">
-                    <span>${task.name}</span>
+                    <span>${task.label ?? task.name}</span>
                     <div style="font-size: 0.75em; color: #666;">hosted page</div>
                 </div>
                 <div>
@@ -45,7 +45,7 @@ const listItems = Object.entries(tasks)
                     <label for="${key}" style="font-size: 0.75em; color: #666; margin-top: 2px;">try ${task.suggested}<br>${task.box}</label>
                 </div>
                 <textarea id="${key}_PARAMS" name="${key}_PARAMS" rows="4" cols="50"
-                    placeholder="${task.requires ? `${task.requires}=https://your-host/path/ (required)` : "Additional Parameters"}"></textarea>
+                    placeholder="${task.placeholder ?? (task.requires ? `${task.requires}=https://your-host/path/ (required)` : "Additional Parameters")}"></textarea>
             </li>
 `,
   )

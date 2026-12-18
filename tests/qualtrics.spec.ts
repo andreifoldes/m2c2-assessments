@@ -155,7 +155,7 @@ function checkTrialSize(task: string, saved: Record<string, string>) {
 
 const NAMES: Record<string, string> = {
   PVT_BA: "PVT-BA", SART2: "SART2", VISUAL_SEARCH: "Visual Search", PRICES: "Prices",
-  FNAME: "FNAME", FNAME_PAIRS: "FNAME-Pairs", MVLT: "mVLT",
+  FNAME: "FNAME", FNAME_PAIRS: "FNAME-Pairs", FNAME_PAIRS_DELAYED: "FNAME-Pairs", MVLT: "mVLT",
 };
 
 const CASES = [
@@ -164,11 +164,25 @@ const CASES = [
   { task: "VISUAL_SEARCH", value: 2, params: "tutorial=false,feedback_duration_ms=100,iti_ms=50", rows: 2 },
   { task: "PRICES", value: 2, params: "tutorial=false,learning_duration_ms=300", rows: 2 },
   { task: "FNAME", value: 3, params: "show_tutorial=false,learning_duration_ms=300,delay_seconds=0", rows: 15 },
-  { task: "FNAME_PAIRS", value: 3, params: "phase=delayed,tutorial=false,stimuli_base_url=https://faces.test/__faces/", rows: 3 },
   {
-    task: "FNAME_PAIRS", value: 3, rows: 3,
+    task: "FNAME_PAIRS", value: 4, rows: 8,
+    label: "FNAME_PAIRS (learning 4 pairs)",
+    params: "tutorial=false,learning_duration_ms=300,stimuli_base_url=https://faces.test/__faces/",
+  },
+  {
+    task: "FNAME_PAIRS_DELAYED", value: 3, rows: 3,
+    label: "FNAME_PAIRS_DELAYED (3 of 6 learned pairs)",
+    params: "tutorial=false,learning_size=6,stimuli_base_url=https://faces.test/__faces/",
+  },
+  {
+    task: "FNAME_PAIRS", value: 6, rows: 3,
+    label: "FNAME_PAIRS (learning row run as delayed)",
+    params: "phase=delayed,subset_size=3,tutorial=false,stimuli_base_url=https://faces.test/__faces/",
+  },
+  {
+    task: "FNAME_PAIRS", value: 6, rows: 3,
     label: "FNAME_PAIRS (percent-encoded stimuli_base_url)",
-    params: "phase=delayed,tutorial=false,stimuli_base_url=https%3A%2F%2Ffaces.test%2F__faces%2F",
+    params: "phase=delayed,subset_size=3,tutorial=false,stimuli_base_url=https%3A%2F%2Ffaces.test%2F__faces%2F",
   },
   { task: "MVLT", value: 1, params: "tutorial=false,study_duration_ms=500,number_of_distractors=2,recognition_timeout_ms=300,inter_trial_delay_ms=100", rows: 14 },
 ];
@@ -244,7 +258,7 @@ for (const [label, task, params] of [
   ["unreachable stimuli", "FNAME_PAIRS", "stimuli_base_url=https://nowhere.invalid/"],
 ]) {
   test(`${label} offers a way on and records the error`, async ({ page }) => {
-    const qsf = await generate(page, task, 3, params);
+    const qsf = await generate(page, task, task === "FNAME_PAIRS" ? 4 : 3, params);
     if (task === "VISUAL_SEARCH") {
       await page.route(`${HOSTED_BASE}visual-search/**`, (route) =>
         route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "missing" }),
@@ -281,6 +295,63 @@ test("the second task of a survey saves under its own position", async ({ page }
   const saved = await fields(page);
   expect(JSON.parse(saved.M2C2_ASSESSMENT_01_TRIAL_DATA_000).activity_name).toBe("Visual Search");
   expect(JSON.parse(saved.M2C2_ASSESSMENT_01_SCORING_DATA_000).n_trials).toBe(2);
+});
+
+test("one survey can hold FNAME-Pairs learning, other tasks, then delayed recall", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  for (const input of await page.locator('#sortableTasks input[type="number"]').all()) await input.fill("0");
+  await page.locator("#FNAME_PAIRS").fill("10");
+  await page.locator("#FNAME_PAIRS_PARAMS").fill("stimuli_base_url=https://faces.test/__faces/,list=2,subset_seed=7");
+  await page.locator("#SART2").fill("3");
+  await page.locator("#FNAME_PAIRS_DELAYED").fill("5");
+  await page.locator("#hostedBaseUrl").fill(HOSTED_BASE);
+  await page.locator("#autoNext").check();
+  // Learning first, SART2 between, delayed recall last: the order is set by dragging.
+  await page.evaluate(() => {
+    const list = document.getElementById("sortableTasks")!;
+    const row = (task: string) => list.querySelector(`li[data-task="${task}"]`)!;
+    list.insertBefore(row("FNAME_PAIRS"), list.firstChild);
+    list.insertBefore(row("FNAME_PAIRS_DELAYED"), row("SART2").nextSibling);
+  });
+  await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
+  await expect(page.locator("#downloadLink")).toBeVisible();
+  const qsf = JSON.parse(
+    await page.evaluate(async () => {
+      const link = document.getElementById("downloadLink") as HTMLAnchorElement;
+      return (await fetch(link.href)).text();
+    }),
+  );
+
+  const order = (flowValue(qsf, "__js_M2C2_ASSESSMENT_ORDER") ?? "").split(",");
+  expect(order.slice(0, 3)).toEqual(["FNAME_PAIRS", "SART2", "FNAME_PAIRS_DELAYED"]);
+
+  // The delayed row copies what must match, and is forced to the delayed phase.
+  const learning = flowValue(qsf, "__js_M2C2_ASSESSMENT_00_ADD_PARAMS")!;
+  const delayed = new URLSearchParams(flowValue(qsf, "__js_M2C2_ASSESSMENT_02_ADD_PARAMS")!.replace(/,/g, "&"));
+  expect(learning).not.toContain("phase=");
+  expect(delayed.get("stimuli_base_url")).toBe("https://faces.test/__faces/");
+  expect(delayed.get("list")).toBe("2");
+  expect(delayed.get("subset_seed")).toBe("7");
+  expect(delayed.get("learning_size")).toBe("10");
+  expect(delayed.get("phase")).toBe("delayed");
+  expect(String(flowValue(qsf, "__js_M2C2_ASSESSMENT_00_NUM_TRIALS"))).toBe("10");
+  expect(String(flowValue(qsf, "__js_M2C2_ASSESSMENT_02_NUM_TRIALS"))).toBe("5");
+
+  // Each session has its own data fields: 2 rows per learned pair, 1 per tested pair.
+  const names = qsf.SurveyElements.filter((e: any) => e.Element === "SQ").map((e: any) => e.SecondaryAttribute as string);
+  const count = (index: string) => names.filter((n) => new RegExp(`^M2C2_ASSESSMENT_${index}_TRIAL_DATA_\\d{3}$`).test(n)).length;
+  expect(count("00")).toBe(20);
+  expect(count("02")).toBe(5);
+  await expect(page.locator("#m2c2Setup")).toContainText("Delayed recall runs later in this survey");
+});
+
+test("FNAME-Pairs learning needs at least 4 pairs", async ({ page }) => {
+  await page.goto("/qualtrics/qsf-generator.html");
+  await page.locator("#FNAME_PAIRS").fill("3");
+  await page.locator("#FNAME_PAIRS_PARAMS").fill("stimuli_base_url=https://faces.test/__faces/");
+  await page.getByRole("button", { name: "Generate Qualtrics QSF File" }).click();
+  await expect(page.getByText("needs at least 4")).toBeVisible();
+  await expect(page.locator("#downloadLink")).toBeHidden();
 });
 
 test("more Prices items than the task has are refused", async ({ page }) => {
@@ -353,7 +424,7 @@ test("every task has a tick box: the four stock tasks start ticked, the custom t
       (row.querySelector("input.task-include") as HTMLInputElement).checked,
     ]),
   );
-  expect(state.length).toBe(11);
+  expect(state.length).toBe(12);
   const ticked = state.filter(([, on]) => on).map(([task]) => task);
   expect(ticked).toEqual(["SYMBOL_SEARCH", "GRID_MEMORY", "COLOR_DOTS", "COLOR_SHAPES"]);
 });
@@ -460,7 +531,7 @@ test("after generating, a setup panel lists the link parameters and the data fie
 });
 
 test("the setup panel warns that FNAME-Pairs sessions are separate surveys", async ({ page }) => {
-  const qsf = await generate(page, "FNAME_PAIRS", 3, "phase=delayed,stimuli_base_url=https://example.org/x/");
+  const qsf = await generate(page, "FNAME_PAIRS", 6, "phase=delayed,stimuli_base_url=https://example.org/x/");
   expect(qsf).toBeTruthy();
   await expect(page.locator("#m2c2Setup")).toContainText("separate surveys");
 });
@@ -543,6 +614,6 @@ test("with every offered default added, a custom task still runs and saves its d
 test("every task row shows an estimate of the characters in one trial", async ({ page }) => {
   await page.goto("/qualtrics/qsf-generator.html");
   const notes = await page.locator("#sortableTasks li .trial-size").allTextContents();
-  expect(notes).toHaveLength(11);
+  expect(notes).toHaveLength(12);
   for (const note of notes) expect(note).toMatch(/^\u2248 [\d,]+ characters per trial$/);
 });

@@ -71,7 +71,30 @@ for (const config of TASKS) {
   }
 }
 
+// A second row of a task (FNAME-Pairs delayed recall) points at its first row.
+for (const [key, entry] of Object.entries(registry)) {
+  if (!entry.variantOf) continue;
+  const base = registry[entry.variantOf];
+  if (!base) {
+    fail(`${key}: variantOf "${entry.variantOf}" is not in hosted-tasks.js.`);
+    continue;
+  }
+  if (entry.path !== base.path) fail(`${key}: it runs "${entry.path}" but ${entry.variantOf} runs "${base.path}".`);
+  if (!sizes[key]) fail(`${key}: no trial size in qualtrics/trial-sizes.json (copy ${entry.variantOf}'s).`);
+  const config = TASKS.find((t) => keyOf(t.id) === entry.variantOf);
+  const task = config ? resolveTask(config) : null;
+  if (task && entry.param && !(entry.param in task.schema)) {
+    fail(`${key}: the generator sets "${entry.param}" from its number box, but the task no longer has that parameter.`);
+  }
+  for (const name of [...(entry.inherit ?? []), ...Object.keys(entry.force ?? {})]) {
+    if (task && !(name in task.schema) && !task.wrapper.urlKeys.has(name)) {
+      fail(`${key}: it sets "${name}", but the task no longer reads it.`);
+    }
+  }
+}
+
 for (const key of Object.keys(registry)) {
+  if (registry[key].variantOf) continue;
   if (!TASKS.some((t) => t.kind === "custom" && keyOf(t.id) === key)) {
     fail(`${key}: it is in hosted-tasks.js but not in website/tasks.config.mjs. Remove it, or document the task.`);
   }

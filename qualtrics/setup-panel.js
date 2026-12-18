@@ -93,7 +93,7 @@ function m2c2ShowSetup(qsf, activities, studyId, baseUrl) {
   const taskRows = activities.map(function (activity, index) {
     const hosted = M2C2_HOSTED_TASKS[activity.task];
     const row = document.querySelector('#sortableTasks li[data-task="' + activity.task + '"] span');
-    const name = hosted ? hosted.name : row ? row.textContent : activity.task;
+    const name = hosted ? hosted.label || hosted.name : row ? row.textContent : activity.task;
     const names = fields[index] || [];
     const trials = names.filter(function (n) { return /TRIAL_DATA_\d+$/.test(n); });
     const overflow = names.filter(function (n) { return /OVERFLOW/.test(n); });
@@ -120,7 +120,13 @@ function m2c2ShowSetup(qsf, activities, studyId, baseUrl) {
     if (hosted) notes.push("Runs from your hosted tasks address.");
     if (activity.params && activity.params.trim()) notes.push("Parameters: " + activity.params.trim());
     if (activity.task === "FNAME_PAIRS") {
-      notes.push("Learning and delayed recall are separate surveys; give each its own session ID.");
+      const hasDelayed = activities.some(function (other) { return other.task === "FNAME_PAIRS_DELAYED"; });
+      notes.push(hasDelayed
+        ? "Delayed recall runs later in this survey, after the tasks between the two."
+        : "Learning and delayed recall in separate surveys need their own session IDs. Or add the FNAME-Pairs (delayed recall) row, and drag it below the tasks you want between them, to run both in this survey.");
+    }
+    if (activity.task === "FNAME_PAIRS_DELAYED") {
+      notes.push("Uses the same stimuli, list and seed as the learning row.");
     }
     return [String(index).padStart(2, "0"), name, dataCell, sizeCell, notes.join(" ")];
   });

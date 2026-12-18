@@ -43,7 +43,8 @@ Below the download link, the page shows a **Set up your survey** panel for the t
 | Visual Search | `number_of_trials` | 20 |
 | Prices | `number_of_items` (39 at most) | 10 |
 | FNAME | `number_of_pairs` (40 at most) | 6 |
-| FNAME-Pairs | `subset_size`, used when `phase=delayed` | 20 |
+| FNAME-Pairs (learning) | `learning_size`, the pairs studied (4 to 20) | 10 |
+| FNAME-Pairs (delayed recall) | `subset_size`, the pairs tested, out of those learned | 10 |
 | mVLT | `number_of_trials` (study–recognition cycles) | 3 |
 
 ### Extra parameters
@@ -56,12 +57,13 @@ Each task's **Parameters you can set** list is built from the task's own code, s
 | SART2 | `device=mobile,skippable_instructions=true` |
 | Prices | `locale=en-GB,currency=GBP` |
 | mVLT | `word_list_index=2` |
-| FNAME-Pairs, evening | `phase=learning,list=2,stimuli_base_url=https://your-host/secret-path/` |
-| FNAME-Pairs, morning | `phase=delayed,list=2,stimuli_base_url=https://your-host/secret-path/` |
+| FNAME-Pairs (learning) | `list=2,subset_seed=7,stimuli_base_url=https://your-host/secret-path/` |
+| FNAME-Pairs (delayed recall) | leave empty to copy `stimuli_base_url`, `list`, `response_mode`, `subset_seed` and the pool size from the learning row |
 
 - **A value cannot contain a comma or `=`.** So `used_item_prices`, and `excluded_items` with more than one item, do not work here.
 - **FNAME-Pairs needs your own image host.** The generator will not build without `stimuli_base_url`. See [FNAME-Pairs](tasks/fname-pairs).
-- **Parameters are fixed for each survey.** For two phases or several word lists, generate one survey for each.
+- **FNAME-Pairs learning and delayed recall can share one survey.** Tick both rows and drag the delayed row below the tasks you want between the two sessions. Learning studies a seeded subset of the 20 pairs (`learning_size`), and delayed recall tests pairs from that same subset. The delayed row copies the settings that must match from the learning row. For a delayed session in a later survey, tick only the delayed row and give it the same `stimuli_base_url`, `list`, `subset_seed` and `learning_size`.
+- **Parameters are fixed for each survey.** For several word lists, generate one survey for each.
 
 ## 2. Import into Qualtrics
 

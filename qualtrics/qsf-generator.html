@@ -363,15 +363,27 @@
             </li>
             <li data-task="FNAME_PAIRS">
                 <div class="task-name-container">
-                    <span>FNAME-Pairs</span>
+                    <span>FNAME-Pairs (learning)</span>
                     <div style="font-size: 0.75em; color: #666;">hosted page</div>
                 </div>
                 <div>
                     <input type="number" id="FNAME_PAIRS" name="FNAME_PAIRS" required min="0" value="0">
-                    <label for="FNAME_PAIRS" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 20<br>subset_size (pairs tested when phase=delayed; learning always uses 20)</label>
+                    <label for="FNAME_PAIRS" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 10<br>learning_size (pairs to study, 4 to 20)</label>
                 </div>
                 <textarea id="FNAME_PAIRS_PARAMS" name="FNAME_PAIRS_PARAMS" rows="4" cols="50"
                     placeholder="stimuli_base_url=https://your-host/path/ (required)"></textarea>
+            </li>
+            <li data-task="FNAME_PAIRS_DELAYED">
+                <div class="task-name-container">
+                    <span>FNAME-Pairs (delayed recall)</span>
+                    <div style="font-size: 0.75em; color: #666;">hosted page</div>
+                </div>
+                <div>
+                    <input type="number" id="FNAME_PAIRS_DELAYED" name="FNAME_PAIRS_DELAYED" required min="0" value="0">
+                    <label for="FNAME_PAIRS_DELAYED" style="font-size: 0.75em; color: #666; margin-top: 2px;">try 10<br>subset_size (pairs tested, from those learned)</label>
+                </div>
+                <textarea id="FNAME_PAIRS_DELAYED_PARAMS" name="FNAME_PAIRS_DELAYED_PARAMS" rows="4" cols="50"
+                    placeholder="Optional. stimuli_base_url, list, response_mode, subset_seed and learning_size are copied from the FNAME-Pairs (learning) row."></textarea>
             </li>
             <li data-task="MVLT">
                 <div class="task-name-container">
@@ -456,6 +468,30 @@ const m2c2Number = (value, fallback) => {
 const m2c2IsOn = (value) =>
   value !== undefined && value !== "false" && value !== "0";
 
+const m2c2IsDelayed = (p) => p.phase === "delayed";
+const m2c2FnamePairsPool = (n) => Math.min(20, Math.max(4, m2c2Number(n, 20)));
+
+/**
+ * Data rows of an FNAME-Pairs session.
+ *   learning row   `value` is the pairs studied (the pool); 2 rows per pair
+ *                  and round. With phase=delayed in its box it tests the
+ *                  seeded subset of that pool instead.
+ *   delayed row    `value` is the pairs tested, out of the pool set in
+ *                  `learning_size` (copied from the learning row).
+ */
+function m2c2FnamePairsRows(value, p, isDelayedRow) {
+  const delayed = isDelayedRow || m2c2IsDelayed(p);
+  if (!delayed) {
+    const rounds = parseFloat(p.criterion_prop) > 0 ? m2c2Number(p.max_learning_rounds, 3) : 1;
+    return 2 * m2c2FnamePairsPool(value) * rounds;
+  }
+  const pool = m2c2FnamePairsPool(isDelayedRow ? p.learning_size : value);
+  const size = Math.min(pool, m2c2Number(p.subset_size, isDelayedRow ? value : pool));
+  // Same rule as the task: only "1" or "true" select the complement.
+  const complement = p.subset_complement === "1" || p.subset_complement === "true";
+  return complement ? pool - size : size;
+}
+
 /**
  * path       folder under the base URL
  * param      URL parameter set from the generator's number box (null: none)
@@ -463,7 +499,13 @@ const m2c2IsOn = (value) =>
  * suggested  value to enter in the box
  * rows       number of per-trial data fields to create
  * rowsNote   the same rule in words, for the docs
- * max        largest value of `param` the task has stimuli for
+ * max, min   range of `param` the task has stimuli for
+ * label      name in the generator's list, when it differs from `name`
+ * variantOf  another entry this one is a second row of (same page, other settings)
+ * force      URL parameters always set for this row
+ * inherit    parameters copied from the `variantOf` row when this row omits them
+ * hide       parameters left out of the row's parameter list
+ * placeholder  text for the row's empty parameter box
  */
 const M2C2_HOSTED_TASKS = {
   PVT_BA: {
@@ -520,24 +562,38 @@ const M2C2_HOSTED_TASKS = {
   FNAME_PAIRS: {
     path: "fname-pairs",
     name: "FNAME-Pairs",
-    param: "subset_size",
-    box: "subset_size (pairs tested when phase=delayed; learning always uses 20)",
-    suggested: 20,
+    label: "FNAME-Pairs (learning)",
+    param: "learning_size",
+    min: 4,
+    max: 20,
+    box: "learning_size (pairs to study, 4 to 20)",
+    suggested: 10,
     requires: "stimuli_base_url",
-    rowsNote: "learning: 40 per round (up to `max_learning_rounds` when `criterion_prop` is above 0); delayed: one per tested pair",
-    rows: (value, p) => {
-      if (p.phase === "delayed") {
-        const size = Math.min(20, m2c2Number(p.subset_size, value));
-        // Same rule as the task: only "1" or "true" select the complement.
-        const complement = p.subset_complement === "1" || p.subset_complement === "true";
-        return complement ? 20 - size : size;
-      }
-      const rounds =
-        parseFloat(p.criterion_prop) > 0
-          ? m2c2Number(p.max_learning_rounds, 3)
-          : 1;
-      return 40 * rounds;
-    },
+    // Shown in the box instead of the list of parameters when it is empty.
+    // `subset_size` and `subset_complement` only matter for delayed recall.
+    hide: ["phase", "subset_size", "subset_complement"],
+    rowsNote: "learning: 2 per pair per round (up to `max_learning_rounds` when `criterion_prop` is above 0)",
+    rows: (value, p) => m2c2FnamePairsRows(value, p, false),
+  },
+  // The same page as FNAME_PAIRS, run as delayed recall. A second row lets one
+  // survey hold both sessions, with other tasks in between.
+  FNAME_PAIRS_DELAYED: {
+    variantOf: "FNAME_PAIRS",
+    path: "fname-pairs",
+    name: "FNAME-Pairs",
+    label: "FNAME-Pairs (delayed recall)",
+    force: { phase: "delayed" },
+    // Copied from the FNAME-Pairs row when this row does not set them: they
+    // must be identical across the two sessions.
+    inherit: ["stimuli_base_url", "list", "response_mode", "subset_seed", "learning_size"],
+    param: "subset_size",
+    box: "subset_size (pairs tested, from those learned)",
+    suggested: 10,
+    requires: "stimuli_base_url",
+    placeholder: "Optional. stimuli_base_url, list, response_mode, subset_seed and learning_size are copied from the FNAME-Pairs (learning) row.",
+    hide: ["phase", "learning_size", "criterion_prop", "max_learning_rounds", "restudy_scope", "immediate_test", "learning_duration_ms", "isi_ms", "allow_tap_advance"],
+    rowsNote: "delayed: one per tested pair",
+    rows: (value, p) => m2c2FnamePairsRows(value, p, true),
   },
   MVLT: {
     path: "mvlt",
@@ -576,6 +632,10 @@ function m2c2RunHosted(ctx) {
   const extra = ctx.parseParams(ctx.addParams);
   Object.keys(extra).forEach(function (key) {
     query.set(key, extra[key]);
+  });
+  const forced = ctx.task.force || {};
+  Object.keys(forced).forEach(function (key) {
+    query.set(key, forced[key]);
   });
   query.set("embed", "1");
 
@@ -702,6 +762,39 @@ function m2c2FitColorShapes(activity) {
   return Object.assign({}, activity, { params: kept.join(",") });
 }
 
+/**
+ * A second row of a task (FNAME-Pairs delayed recall) takes the settings that
+ * must match its first row from it, so they are typed once. Returns the
+ * activity with `params` filled in, and `force` shown in the saved parameters.
+ */
+function m2c2InheritParams(activity, task, activities) {
+  if (!task.variantOf && !task.force) return activity;
+  const own = m2c2ParseParams(activity.params);
+  const parts = String(activity.params || "")
+    .split(",")
+    .filter(function (pair) {
+      return pair.trim() !== "";
+    });
+  const source = task.variantOf
+    ? activities.find(function (other) {
+        return other.task === task.variantOf && m2c2Number(other.trials, 0) > 0;
+      })
+    : null;
+  const from = source ? m2c2ParseParams(source.params) : {};
+  (task.inherit || []).forEach(function (key) {
+    if (own[key] === undefined && from[key] !== undefined) parts.push(key + "=" + from[key]);
+  });
+  // The number box of the first row is its pool size, which the delayed row needs.
+  if (source && own.learning_size === undefined && from.learning_size === undefined && (task.inherit || []).indexOf("learning_size") !== -1) {
+    const pool = m2c2Number(source.trials, 0);
+    if (pool > 0) parts.push("learning_size=" + pool);
+  }
+  Object.keys(task.force || {}).forEach(function (key) {
+    parts.push(key + "=" + task.force[key]);
+  });
+  return Object.assign({}, activity, { params: parts.join(",") });
+}
+
 function m2c2PrepareActivities(activities) {
   // Tasks that are not ticked have no trials: leave them out of the survey.
   return activities
@@ -714,11 +807,14 @@ function m2c2PrepareActivities(activities) {
     const value = m2c2Number(activity.trials, 0);
     if (!task || value <= 0) return activity;
 
-    const params = m2c2ParseParams(activity.params);
+    const withInherited = m2c2InheritParams(activity, task, activities);
+    const params = m2c2ParseParams(withInherited.params);
     const rows = task.rows(value, params);
     const size = m2c2Number(params[task.param], value);
     let problem = null;
-    if (task.max && size > task.max) {
+    if (task.min && size < task.min) {
+      problem = task.name + " needs at least " + task.min + " (" + task.param + "); you asked for " + size + ".";
+    } else if (task.max && size > task.max) {
       problem = task.name + " has stimuli for at most " + task.max + " (" + task.param + "); you asked for " + size + ".";
     } else if (task.requires && !params[task.requires]) {
       problem = task.name + " needs " + task.requires + "=... in its additional parameters.";
@@ -733,7 +829,7 @@ function m2c2PrepareActivities(activities) {
     }
     // Extra fields catch trials beyond the reserved rows.
     const trials = rows + M2C2_OVERFLOW_FIELDS;
-    return Object.assign({}, activity, { trials: trials, hosted: { value: value, rows: rows } });
+    return Object.assign({}, withInherited, { trials: trials, hosted: { value: value, rows: rows } });
   });
 }
 
@@ -789,8 +885,8 @@ function m2c2ExtendQSF(qsf, activities, baseUrl) {
 
   const urlInfo = {};
   Object.keys(M2C2_HOSTED_TASKS).forEach(function (key) {
-    const { name, path, param } = M2C2_HOSTED_TASKS[key];
-    urlInfo[key] = { name, path, param };
+    const { name, path, param, force } = M2C2_HOSTED_TASKS[key];
+    urlInfo[key] = { name, path, param, force };
   });
   const helpers = [
     "const M2C2_HOSTED = " + JSON.stringify(urlInfo) + ";",
@@ -944,7 +1040,7 @@ function m2c2ShowSetup(qsf, activities, studyId, baseUrl) {
   const taskRows = activities.map(function (activity, index) {
     const hosted = M2C2_HOSTED_TASKS[activity.task];
     const row = document.querySelector('#sortableTasks li[data-task="' + activity.task + '"] span');
-    const name = hosted ? hosted.name : row ? row.textContent : activity.task;
+    const name = hosted ? hosted.label || hosted.name : row ? row.textContent : activity.task;
     const names = fields[index] || [];
     const trials = names.filter(function (n) { return /TRIAL_DATA_\d+$/.test(n); });
     const overflow = names.filter(function (n) { return /OVERFLOW/.test(n); });
@@ -971,7 +1067,13 @@ function m2c2ShowSetup(qsf, activities, studyId, baseUrl) {
     if (hosted) notes.push("Runs from your hosted tasks address.");
     if (activity.params && activity.params.trim()) notes.push("Parameters: " + activity.params.trim());
     if (activity.task === "FNAME_PAIRS") {
-      notes.push("Learning and delayed recall are separate surveys; give each its own session ID.");
+      const hasDelayed = activities.some(function (other) { return other.task === "FNAME_PAIRS_DELAYED"; });
+      notes.push(hasDelayed
+        ? "Delayed recall runs later in this survey, after the tasks between the two."
+        : "Learning and delayed recall in separate surveys need their own session IDs. Or add the FNAME-Pairs (delayed recall) row, and drag it below the tasks you want between them, to run both in this survey.");
+    }
+    if (activity.task === "FNAME_PAIRS_DELAYED") {
+      notes.push("Uses the same stimuli, list and seed as the learning row.");
     }
     return [String(index).padStart(2, "0"), name, dataCell, sizeCell, notes.join(" ")];
   });
@@ -1050,11 +1152,11 @@ document.addEventListener("DOMContentLoaded", function () {
     </script>
     <script>
         // Parameters each task accepts, read from the task sources by qualtrics/param-hints.mjs.
-        const M2C2_PARAM_HINTS = {"PVT_BA":[{"name":"max_duration_seconds","default":180,"description":"Maximum test duration in seconds"},{"name":"min_isi_ms","default":1000,"description":"Minimum inter-stimulus interval in ms"},{"name":"max_isi_ms","default":4000,"description":"Maximum inter-stimulus interval in ms"},{"name":"lapse_threshold_ms","default":355,"description":"Reaction time threshold for a lapse in ms"},{"name":"false_start_threshold_ms","default":100,"description":"Reaction time threshold for a false start in ms"},{"name":"decision_threshold","default":0.99619,"description":"Posterior probability threshold to stop the test"},{"name":"feedback_duration_ms","default":1000,"description":"Duration of feedback display in ms"},{"name":"tutorial","default":true,"description":"Whether to show the multi-screen tutorial before the test"},{"name":"show_trial_status","default":false,"description":"Whether to show a line at the bottom of the trial screen with the trial number and the count of lapses and false starts (LpFS); off by default"}],"SART2":[{"name":"training_trials","default":18,"description":"Number of trials in the training block"},{"name":"no_go_digit","default":3,"description":"The digit (1-9) the participant must withhold a response to"},{"name":"digit_duration_ms","default":250,"description":"How long the digit is shown before the mask appears in ms"},{"name":"error_feedback_ms","default":3000,"description":"How long the 'MISTAKE' message is shown after an error in ms"},{"name":"post_error_blank_ms","default":500,"description":"Blank screen after the error message in ms"},{"name":"tutorial","default":false,"description":"Whether to show a training block (with its summary) before the real test; off by default"},{"name":"instructions","default":true,"description":"Whether to show the title and instruction pages (false goes straight to the countdown)"},{"name":"skippable_instructions","default":false,"description":"Whether to show a 'Skip instructions' button on the instruction pages; tapping it skips the training block and starts the real test block"},{"name":"numeric_feedback","default":true,"description":"Whether the training summary shows the Go/No-Go counts and percentages"},{"name":"device","default":"auto","options":["auto","mobile","desktop"],"description":"Wording of the instructions: 'mobile' (tap), 'desktop' (space bar) or 'auto' (touch screen or phone-sized viewport)"}],"PRICES":[{"name":"learning_duration_ms","default":3000,"description":"Display duration per item in learning phase (ms)"},{"name":"show_good_price_question","default":true,"description":"Show 'Is this a good price?' question during learning phase"},{"name":"tutorial","default":true,"description":"Show the tutorial before the test"},{"name":"min_price_distance_usd","default":3,"description":"Minimum separation between correct price and distractor, expressed in USD."},{"name":"locale","default":"en-GB","description":"BCP 47 locale tag (e.g. 'en-GB', 'fr-FR')."},{"name":"currency","default":"GBP","description":"ISO 4217 currency code (e.g. 'GBP', 'EUR')."}],"FNAME":[{"name":"number_of_distractors","default":2,"description":"Number of wrong options in inference/recognition phases"},{"name":"learning_duration_ms","default":5000,"description":"Display duration per item in learning phase (ms)"},{"name":"delay_seconds","default":10,"description":"Countdown delay between inference and recognition (s)"},{"name":"show_tutorial","default":true,"description":"Show instruction screens before each phase"},{"name":"grayscale_faces","default":true,"description":"Display face images in grayscale to reduce skin tone bias"}],"FNAME_PAIRS":[{"name":"stimuli_base_url","required":true,"description":"Base URL for the face images."},{"name":"phase","default":"learning","description":"learning (study all pairs, then immediate cued recall) | delayed (cued recall only, launched as a separate session)"},{"name":"response_mode","default":"choice","description":"choice (4-alternative forced choice) | typed (free recall via keyboard)"},{"name":"subset_seed","default":0,"description":"Seed for the delayed-recall subset; must match across a participant's sessions"},{"name":"subset_complement","default":false,"description":"Test the pairs NOT in the seeded subset (delayed phase) — lets two delayed sessions cover disjoint halves of the list"},{"name":"allow_skip","default":true,"description":"Show an 'I don't know' button in typed recall so participants can pass without guessing (skips score as incorrect)"},{"name":"immediate_test","default":true,"description":"Run the immediate cued-recall test after study (learning phase only)"},{"name":"criterion_prop","default":0,"description":"Learning-to-criterion mode: minimum proportion correct (lenient) on the immediate test; below it, another study-test round runs."},{"name":"max_learning_rounds","default":3,"description":"Maximum study-test rounds in criterion mode (safety cap; the task proceeds after this many rounds even below criterion)"},{"name":"restudy_scope","default":"missed","description":"Pairs restudied in rounds after the first: missed (only lenient-incorrect pairs) | all."},{"name":"learning_duration_ms","default":5000,"description":"Display duration per face-name pair during study (ms)"},{"name":"isi_ms","default":500,"description":"Blank inter-stimulus interval between study items (ms)"},{"name":"allow_tap_advance","default":false,"description":"Allow tapping to advance study items early (off = fixed encoding time)"},{"name":"feedback_enabled","default":false,"description":"Show correctness feedback at test (off by default: a delayed retest follows)"},{"name":"typed_lenient_distance","default":1,"description":"Max Levenshtein distance from the target name counted as lenient-correct (typed mode)"},{"name":"tutorial","default":true,"description":"Show instruction screens"},{"name":"show_trials_complete_scene","default":true,"description":"Show completion screen at end"}],"MVLT":[{"name":"word_list_index","default":0,"description":"Which of the 14 pre-built word lists to use (0-13, wraps via modulo)"},{"name":"study_duration_ms","default":30000,"description":"How long the word list is displayed in the study phase (ms)"},{"name":"number_of_distractors","default":12,"description":"Number of lure words in the recognition phase"},{"name":"show_tutorial","default":true,"description":"Show tutorial/instruction screens before the test"},{"name":"show_feedback","default":false,"description":"Show correct/incorrect feedback after each recognition response"},{"name":"recognition_timeout_ms","default":0,"description":"Maximum time per recognition item in ms (0 = unlimited)"},{"name":"inter_trial_delay_ms","default":3000,"description":"Pause duration between trials (ms)"}],"VISUAL_SEARCH":[{"name":"feedback_duration_ms","default":1000,"description":"Duration of the post-response feedback in ms"},{"name":"iti_ms","default":500,"description":"Blank inter-trial interval in ms"},{"name":"tutorial","default":true,"description":"Whether to show the instruction screen before the task"}],"SYMBOL_SEARCH":[{"name":"number_of_top_pairs","default":3,"options":[1,2,3,4],"description":"Number of pairs to be shown on top."},{"name":"lure_percent","default":0.5,"description":"Percentage of lure trials."},{"name":"lure_position_on_card","default":"either","options":["top","bottom","either"],"description":"If a lure trial, must the lure symbol occupy the top position on the the card, the bottom, or either?"},{"name":"left_correct_percent","default":0.5,"description":"Percentage of trials where the left pair is the correct answer."},{"name":"countdown_duration_ms","default":3000,"description":"Duration of the countdown phase, milliseconds."},{"name":"after_countdown_transition_duration_ms","default":500,"description":"Duration, in milliseconds, of the slide in animation after the countdown phase."},{"name":"interstimulus_animation","default":true,"description":"Should new trials slide in from right to left?"},{"name":"interstimulus_interval_duration_ms","default":500,"description":"If interstimulus_animation == true, the duration, in milliseconds, of the slide in animation after each trial."},{"name":"instruction_type","default":"long","options":["short","long"],"description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"COLOR_DOTS":[{"name":"fixation_duration_ms","default":500,"description":"How long fixation scene is shown, milliseconds."},{"name":"dot_diameter","default":48,"description":"Diameter of dots."},{"name":"number_of_dots","default":3,"description":"How many dots to present."},{"name":"dot_present_duration_ms","default":1000,"description":"How long the dots are shown, milliseconds."},{"name":"dot_blank_duration_ms","default":750,"description":"How long to show a blank square after dots are removed, milliseconds."},{"name":"color_selected_hold_duration_ms","default":500,"description":"How long to show a square with the dot colored by the user's choice, before advancing to next scene, milliseconds."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"instruction_type","default":"long","options":["short","long"],"description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"GRID_MEMORY":[{"name":"number_of_dots","default":3,"description":"Number of dots to present."},{"name":"preparation_duration_ms","default":500,"description":"How long the 'get ready' message before each trial is shown, milliseconds."},{"name":"blank_grid_duration_ms","default":500,"description":"How long a blank grid is shown before the dots appear, milliseconds."},{"name":"interference_duration_ms","default":8000,"description":"How long the grid of interference targets is shown, milliseconds."},{"name":"interference_transition_animation","default":true,"description":"Should the transitions between dot presentation, interference, and recall be animated slide transitions?"},{"name":"dot_present_duration_ms","default":3000,"description":"How long the dots are shown, milliseconds."},{"name":"number_of_interference_targets","default":5,"description":"How many targets to show in the interference phase."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"instruction_type","default":"long","description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"COLOR_SHAPES":[{"name":"fixation_duration_ms","default":500,"description":"How long fixation scene is shown, milliseconds."},{"name":"number_of_shapes_shown","default":3,"description":"How many shapes to show on the grid at one time."},{"name":"number_of_shapes_changing_color","default":2,"description":"If a different color trial, how many shapes should change color (minimum is 2, because changes are swaps with other shapes)."},{"name":"shapes_presented_duration_ms","default":2000,"description":"How long the shapes are shown, milliseconds."},{"name":"shapes_removed_duration_ms","default":1000,"description":"How long to show a blank square after shapes are removed, milliseconds."},{"name":"cells_per_side","default":3,"description":"How many cell positions for each side of the square grid (e.g., 3 is a 3x3 grid; 4 is a 4x4 grid)."},{"name":"number_of_different_colors_trials","default":6,"description":"Number of trials where the shapes have different colors."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"instruction_type","default":"long","options":["short","long"],"description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}]};
+        const M2C2_PARAM_HINTS = {"PVT_BA":[{"name":"max_duration_seconds","default":180,"description":"Maximum test duration in seconds"},{"name":"min_isi_ms","default":1000,"description":"Minimum inter-stimulus interval in ms"},{"name":"max_isi_ms","default":4000,"description":"Maximum inter-stimulus interval in ms"},{"name":"lapse_threshold_ms","default":355,"description":"Reaction time threshold for a lapse in ms"},{"name":"false_start_threshold_ms","default":100,"description":"Reaction time threshold for a false start in ms"},{"name":"decision_threshold","default":0.99619,"description":"Posterior probability threshold to stop the test"},{"name":"feedback_duration_ms","default":1000,"description":"Duration of feedback display in ms"},{"name":"tutorial","default":true,"description":"Whether to show the multi-screen tutorial before the test"},{"name":"show_trial_status","default":false,"description":"Whether to show a line at the bottom of the trial screen with the trial number and the count of lapses and false starts (LpFS); off by default"}],"SART2":[{"name":"training_trials","default":18,"description":"Number of trials in the training block"},{"name":"no_go_digit","default":3,"description":"The digit (1-9) the participant must withhold a response to"},{"name":"digit_duration_ms","default":250,"description":"How long the digit is shown before the mask appears in ms"},{"name":"error_feedback_ms","default":3000,"description":"How long the 'MISTAKE' message is shown after an error in ms"},{"name":"post_error_blank_ms","default":500,"description":"Blank screen after the error message in ms"},{"name":"tutorial","default":false,"description":"Whether to show a training block (with its summary) before the real test; off by default"},{"name":"instructions","default":true,"description":"Whether to show the title and instruction pages (false goes straight to the countdown)"},{"name":"skippable_instructions","default":false,"description":"Whether to show a 'Skip instructions' button on the instruction pages; tapping it skips the training block and starts the real test block"},{"name":"numeric_feedback","default":true,"description":"Whether the training summary shows the Go/No-Go counts and percentages"},{"name":"device","default":"auto","options":["auto","mobile","desktop"],"description":"Wording of the instructions: 'mobile' (tap), 'desktop' (space bar) or 'auto' (touch screen or phone-sized viewport)"}],"PRICES":[{"name":"learning_duration_ms","default":3000,"description":"Display duration per item in learning phase (ms)"},{"name":"show_good_price_question","default":true,"description":"Show 'Is this a good price?' question during learning phase"},{"name":"tutorial","default":true,"description":"Show the tutorial before the test"},{"name":"min_price_distance_usd","default":3,"description":"Minimum separation between correct price and distractor, expressed in USD."},{"name":"locale","default":"en-GB","description":"BCP 47 locale tag (e.g. 'en-GB', 'fr-FR')."},{"name":"currency","default":"GBP","description":"ISO 4217 currency code (e.g. 'GBP', 'EUR')."}],"FNAME":[{"name":"number_of_distractors","default":2,"description":"Number of wrong options in inference/recognition phases"},{"name":"learning_duration_ms","default":5000,"description":"Display duration per item in learning phase (ms)"},{"name":"delay_seconds","default":10,"description":"Countdown delay between inference and recognition (s)"},{"name":"show_tutorial","default":true,"description":"Show instruction screens before each phase"},{"name":"grayscale_faces","default":true,"description":"Display face images in grayscale to reduce skin tone bias"}],"FNAME_PAIRS":[{"name":"stimuli_base_url","required":true,"description":"Base URL for the face images."},{"name":"response_mode","default":"choice","description":"choice (4-alternative forced choice) | typed (free recall via keyboard)"},{"name":"subset_seed","default":0,"description":"Seed for the delayed-recall subset; must match across a participant's sessions"},{"name":"allow_skip","default":true,"description":"Show an 'I don't know' button in typed recall so participants can pass without guessing (skips score as incorrect)"},{"name":"immediate_test","default":true,"description":"Run the immediate cued-recall test after study (learning phase only)"},{"name":"criterion_prop","default":0,"description":"Learning-to-criterion mode: minimum proportion correct (lenient) on the immediate test; below it, another study-test round runs."},{"name":"max_learning_rounds","default":3,"description":"Maximum study-test rounds in criterion mode (safety cap; the task proceeds after this many rounds even below criterion)"},{"name":"restudy_scope","default":"missed","description":"Pairs restudied in rounds after the first: missed (only lenient-incorrect pairs) | all."},{"name":"learning_duration_ms","default":5000,"description":"Display duration per face-name pair during study (ms)"},{"name":"isi_ms","default":500,"description":"Blank inter-stimulus interval between study items (ms)"},{"name":"allow_tap_advance","default":false,"description":"Allow tapping to advance study items early (off = fixed encoding time)"},{"name":"feedback_enabled","default":false,"description":"Show correctness feedback at test (off by default: a delayed retest follows)"},{"name":"typed_lenient_distance","default":1,"description":"Max Levenshtein distance from the target name counted as lenient-correct (typed mode)"},{"name":"tutorial","default":true,"description":"Show instruction screens"},{"name":"show_trials_complete_scene","default":true,"description":"Show completion screen at end"}],"MVLT":[{"name":"word_list_index","default":0,"description":"Which of the 14 pre-built word lists to use (0-13, wraps via modulo)"},{"name":"study_duration_ms","default":30000,"description":"How long the word list is displayed in the study phase (ms)"},{"name":"number_of_distractors","default":12,"description":"Number of lure words in the recognition phase"},{"name":"show_tutorial","default":true,"description":"Show tutorial/instruction screens before the test"},{"name":"show_feedback","default":false,"description":"Show correct/incorrect feedback after each recognition response"},{"name":"recognition_timeout_ms","default":0,"description":"Maximum time per recognition item in ms (0 = unlimited)"},{"name":"inter_trial_delay_ms","default":3000,"description":"Pause duration between trials (ms)"}],"VISUAL_SEARCH":[{"name":"feedback_duration_ms","default":1000,"description":"Duration of the post-response feedback in ms"},{"name":"iti_ms","default":500,"description":"Blank inter-trial interval in ms"},{"name":"tutorial","default":true,"description":"Whether to show the instruction screen before the task"}],"SYMBOL_SEARCH":[{"name":"number_of_top_pairs","default":3,"options":[1,2,3,4],"description":"Number of pairs to be shown on top."},{"name":"lure_percent","default":0.5,"description":"Percentage of lure trials."},{"name":"lure_position_on_card","default":"either","options":["top","bottom","either"],"description":"If a lure trial, must the lure symbol occupy the top position on the the card, the bottom, or either?"},{"name":"left_correct_percent","default":0.5,"description":"Percentage of trials where the left pair is the correct answer."},{"name":"countdown_duration_ms","default":3000,"description":"Duration of the countdown phase, milliseconds."},{"name":"after_countdown_transition_duration_ms","default":500,"description":"Duration, in milliseconds, of the slide in animation after the countdown phase."},{"name":"interstimulus_animation","default":true,"description":"Should new trials slide in from right to left?"},{"name":"interstimulus_interval_duration_ms","default":500,"description":"If interstimulus_animation == true, the duration, in milliseconds, of the slide in animation after each trial."},{"name":"instruction_type","default":"long","options":["short","long"],"description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"COLOR_DOTS":[{"name":"fixation_duration_ms","default":500,"description":"How long fixation scene is shown, milliseconds."},{"name":"dot_diameter","default":48,"description":"Diameter of dots."},{"name":"number_of_dots","default":3,"description":"How many dots to present."},{"name":"dot_present_duration_ms","default":1000,"description":"How long the dots are shown, milliseconds."},{"name":"dot_blank_duration_ms","default":750,"description":"How long to show a blank square after dots are removed, milliseconds."},{"name":"color_selected_hold_duration_ms","default":500,"description":"How long to show a square with the dot colored by the user's choice, before advancing to next scene, milliseconds."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"instruction_type","default":"long","options":["short","long"],"description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"GRID_MEMORY":[{"name":"number_of_dots","default":3,"description":"Number of dots to present."},{"name":"preparation_duration_ms","default":500,"description":"How long the 'get ready' message before each trial is shown, milliseconds."},{"name":"blank_grid_duration_ms","default":500,"description":"How long a blank grid is shown before the dots appear, milliseconds."},{"name":"interference_duration_ms","default":8000,"description":"How long the grid of interference targets is shown, milliseconds."},{"name":"interference_transition_animation","default":true,"description":"Should the transitions between dot presentation, interference, and recall be animated slide transitions?"},{"name":"dot_present_duration_ms","default":3000,"description":"How long the dots are shown, milliseconds."},{"name":"number_of_interference_targets","default":5,"description":"How many targets to show in the interference phase."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"instruction_type","default":"long","description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"COLOR_SHAPES":[{"name":"fixation_duration_ms","default":500,"description":"How long fixation scene is shown, milliseconds."},{"name":"number_of_shapes_shown","default":3,"description":"How many shapes to show on the grid at one time."},{"name":"number_of_shapes_changing_color","default":2,"description":"If a different color trial, how many shapes should change color (minimum is 2, because changes are swaps with other shapes)."},{"name":"shapes_presented_duration_ms","default":2000,"description":"How long the shapes are shown, milliseconds."},{"name":"shapes_removed_duration_ms","default":1000,"description":"How long to show a blank square after shapes are removed, milliseconds."},{"name":"cells_per_side","default":3,"description":"How many cell positions for each side of the square grid (e.g., 3 is a 3x3 grid; 4 is a 4x4 grid)."},{"name":"number_of_different_colors_trials","default":6,"description":"Number of trials where the shapes have different colors."},{"name":"show_trials_complete_scene","default":true,"description":"After the final trial, should a completion scene be shown?"},{"name":"instruction_type","default":"long","options":["short","long"],"description":"Type of instructions to show, 'short' or 'long'."},{"name":"show_quit_button","default":false,"description":"Should the activity quit button be shown?"},{"name":"show_fps","default":false,"description":"Should the FPS be shown?"},{"name":"show_locale_picker","default":false,"description":"Should the icon that allows the participant to switch the locale be shown?"}],"FNAME_PAIRS_DELAYED":[{"name":"response_mode","default":"choice","description":"choice (4-alternative forced choice) | typed (free recall via keyboard)"},{"name":"subset_seed","default":0,"description":"Seed for the delayed-recall subset; must match across a participant's sessions"},{"name":"allow_skip","default":true,"description":"Show an 'I don't know' button in typed recall so participants can pass without guessing (skips score as incorrect)"},{"name":"feedback_enabled","default":false,"description":"Show correctness feedback at test (off by default: a delayed retest follows)"},{"name":"typed_lenient_distance","default":1,"description":"Max Levenshtein distance from the target name counted as lenient-correct (typed mode)"},{"name":"tutorial","default":true,"description":"Show instruction screens"},{"name":"show_trials_complete_scene","default":true,"description":"Show completion screen at end"}]};
 
         // Measured size of a saved trial row, in characters (qualtrics/trial-sizes.json).
         // "shared" is the part that is the same in every trial (study, session and device details).
-        const M2C2_TRIAL_SIZES = {"COLOR_DOTS":{"perTrial":2000,"shared":1150},"COLOR_SHAPES":{"perTrial":2100,"shared":1150},"FNAME":{"perTrial":1350,"shared":1050},"FNAME_PAIRS":{"perTrial":1800,"shared":1050},"GRID_MEMORY":{"perTrial":2500,"shared":1150},"MVLT":{"perTrial":1350,"shared":1050},"PRICES":{"perTrial":1450,"shared":1050},"PVT_BA":{"perTrial":1400,"shared":1050},"SART2":{"perTrial":1350,"shared":1050},"SYMBOL_SEARCH":{"perTrial":1650,"shared":1150},"VISUAL_SEARCH":{"perTrial":1450,"shared":1050}};
+        const M2C2_TRIAL_SIZES = {"COLOR_DOTS":{"perTrial":2000,"shared":1150},"COLOR_SHAPES":{"perTrial":2100,"shared":1150},"FNAME":{"perTrial":1350,"shared":1050},"FNAME_PAIRS":{"perTrial":1800,"shared":1050},"FNAME_PAIRS_DELAYED":{"perTrial":1800,"shared":1050},"GRID_MEMORY":{"perTrial":2500,"shared":1150},"MVLT":{"perTrial":1350,"shared":1050},"PRICES":{"perTrial":1450,"shared":1050},"PVT_BA":{"perTrial":1400,"shared":1050},"SART2":{"perTrial":1350,"shared":1050},"SYMBOL_SEARCH":{"perTrial":1650,"shared":1150},"VISUAL_SEARCH":{"perTrial":1450,"shared":1050}};
 
         function m2c2SizeNote(row) {
             const size = M2C2_TRIAL_SIZES[row.dataset.task];
