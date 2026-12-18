@@ -165,6 +165,11 @@ const CASES = [
   { task: "PRICES", value: 2, params: "tutorial=false,learning_duration_ms=300", rows: 2 },
   { task: "FNAME", value: 3, params: "show_tutorial=false,learning_duration_ms=300,delay_seconds=0", rows: 15 },
   { task: "FNAME_PAIRS", value: 3, params: "phase=delayed,tutorial=false,stimuli_base_url=https://faces.test/__faces/", rows: 3 },
+  {
+    task: "FNAME_PAIRS", value: 3, rows: 3,
+    label: "FNAME_PAIRS (percent-encoded stimuli_base_url)",
+    params: "phase=delayed,tutorial=false,stimuli_base_url=https%3A%2F%2Ffaces.test%2F__faces%2F",
+  },
   { task: "MVLT", value: 1, params: "tutorial=false,study_duration_ms=500,number_of_distractors=2,recognition_timeout_ms=300,inter_trial_delay_ms=100", rows: 14 },
 ];
 
@@ -179,8 +184,8 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-for (const { task, value, params, rows } of CASES) {
-  test(`${task} saves its results into the Qualtrics fields`, async ({ page, context, request }) => {
+for (const { task, value, params, rows, label } of CASES) {
+  test(`${label ?? task} saves its results into the Qualtrics fields`, async ({ page, context, request }) => {
     // CFD faces are not redistributable, so stand in a bundled FNAME face.
     const faces = await (await request.get(`/${FACE}selected-faces.json`)).json();
     const face = await (await request.get(`/${FACE}${faces[0].filename}`)).body();

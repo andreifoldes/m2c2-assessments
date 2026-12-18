@@ -36,6 +36,15 @@ const subsetComplement =
 // the scheduler passes stimuli_base_url pointing at a private host (unlisted
 // path); locally the gitignored assets folder is used.
 let stimuliBaseUrl = params.get("stimuli_base_url") || "assets/fname-pairs/images/";
+// A base URL that was percent-encoded before it reached us (https%3A%2F%2F...)
+// would be fetched as a relative path; decode it back to an absolute URL.
+if (/^https?%3A/i.test(stimuliBaseUrl)) {
+  try {
+    stimuliBaseUrl = decodeURIComponent(stimuliBaseUrl);
+  } catch (e) {
+    // Malformed escape: keep the raw value; the load error will name it.
+  }
+}
 if (!stimuliBaseUrl.endsWith("/")) {
   stimuliBaseUrl += "/";
 }
