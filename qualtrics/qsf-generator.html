@@ -1177,7 +1177,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Measured size of a saved trial row, in characters (qualtrics/trial-sizes.json).
         // "shared" is the part that is the same in every trial (study, session and device details).
-        const M2C2_TRIAL_SIZES = {"COLOR_DOTS":{"perTrial":2000,"shared":1150},"COLOR_SHAPES":{"perTrial":2100,"shared":1150},"DSST":{"perTrial":1400,"shared":1050},"FNAME":{"perTrial":1350,"shared":1050},"FNAME_PAIRS":{"perTrial":1800,"shared":1050},"FNAME_PAIRS_DELAYED":{"perTrial":1800,"shared":1050},"GRID_MEMORY":{"perTrial":2500,"shared":1150},"MVLT":{"perTrial":1350,"shared":1050},"PRICES":{"perTrial":1450,"shared":1050},"PVT_BA":{"perTrial":1400,"shared":1050},"SART2":{"perTrial":1350,"shared":1050},"SYMBOL_SEARCH":{"perTrial":1650,"shared":1150},"VISUAL_SEARCH":{"perTrial":1450,"shared":1050}};
+        const M2C2_TRIAL_SIZES = {"COLOR_DOTS":{"perTrial":2000,"shared":1150},"COLOR_SHAPES":{"perTrial":2100,"shared":1150},"DSST":{"perTrial":1450,"shared":1050},"FNAME":{"perTrial":1350,"shared":1050},"FNAME_PAIRS":{"perTrial":1800,"shared":1050},"FNAME_PAIRS_DELAYED":{"perTrial":1800,"shared":1050},"GRID_MEMORY":{"perTrial":2500,"shared":1150},"MVLT":{"perTrial":1350,"shared":1050},"PRICES":{"perTrial":1450,"shared":1050},"PVT_BA":{"perTrial":1400,"shared":1050},"SART2":{"perTrial":1350,"shared":1050},"SYMBOL_SEARCH":{"perTrial":1650,"shared":1150},"VISUAL_SEARCH":{"perTrial":1450,"shared":1050}};
 
         function m2c2SizeNote(row) {
             const size = M2C2_TRIAL_SIZES[row.dataset.task];

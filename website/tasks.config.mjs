@@ -203,7 +203,9 @@ export const TASKS = [
       {
         title: "Score",
         body: [
-          "The score is reported as `n_correct`, with `n_responses`, `n_errors` and `test_duration_s`. Practice responses are in the trial data (`block` is `practice`) but not in the score. The fields appear in `data` of the callback POST, in `summary` of the `embed=1` message, and so in the Qualtrics scoring field.",
+          "The score is reported as `n_correct`, with `n_responses` and `n_errors`. Practice responses are in the trial data (`block` is `practice`) but not in the score. The fields appear in `data` of the callback POST, in `summary` of the `embed=1` message, and so in the Qualtrics scoring field.",
+          "",
+          "Two more fields record the setup. `settings` holds the values the task ran with, defaults included (`duration_seconds`, `randomize_key`, `keypad`, `show_tutorial`); these are also in every trial. `url_parameters` holds the link's parameters as written, except `token` and `callback_url`, so a mistyped value can be spotted.",
           "",
           "As in the original, answers get no accuracy feedback and cannot be changed.",
         ].join("\n"),

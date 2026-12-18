@@ -143,7 +143,7 @@ test("the callback POST carries the score, token and pid", async ({ page }) => {
     body = route.request().postDataJSON();
     await route.fulfill({ contentType: "application/json", body: "{}" });
   });
-  await page.goto(`${URL}&tutorial=false&duration_seconds=5&token=t1&pid=P001&callback_url=/fake-callback`);
+  await page.goto(`${URL}&tutorial=false&duration_seconds=5&keypad=3x3&token=t1&pid=P001&callback_url=/fake-callback`);
   await waitForGameReady(page);
   await tap(page, 200, BUTTON_Y);
   await waitForBlock(page, "test");
@@ -152,17 +152,30 @@ test("the callback POST carries the score, token and pid", async ({ page }) => {
   expect(body).toMatchObject({
     token: "t1",
     pid: "P001",
-    data: { n_correct: 2, n_responses: 3, n_errors: 1, test_duration_s: 5 },
+    data: { n_correct: 2, n_responses: 3, n_errors: 1 },
   });
   expect(body.data.trials).toHaveLength(3);
+  // The settings used (defaults included) are saved with the score and in every trial
+  const settings = { duration_seconds: 5, randomize_key: false, keypad: "row", show_tutorial: false };
+  expect(body.data.settings).toEqual(settings);
+  for (const t of body.data.trials) expect(t).toMatchObject(settings);
+  // The link as written, typos included, but without the upload credentials
+  expect(body.data.url_parameters).toEqual({
+    test: "1", tutorial: "false", duration_seconds: "5", keypad: "3x3", pid: "P001",
+  });
 });
 
 test.describe("on a phone, by touch", () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
   for (const keypad of ["row", "grid"]) {
-    test(`all 9 digits can be tapped with keypad=${keypad}`, async ({ page }) => {
-      await page.goto(`${URL}&tutorial=false&duration_seconds=10&keypad=${keypad}`);
+    test(`all 9 digits can be tapped with keypad=${keypad}, and the layout is saved`, async ({ page }) => {
+      let data: any = null;
+      await page.route((url) => url.pathname === "/fake-callback", async (route) => {
+        data = route.request().postDataJSON().data;
+        await route.fulfill({ contentType: "application/json", body: "{}" });
+      });
+      await page.goto(`${URL}&tutorial=false&duration_seconds=10&keypad=${keypad}&token=t1&callback_url=/fake-callback`);
       await waitForGameReady(page);
       const box = (await page.locator("canvas").first().boundingBox())!;
       const scale = box.height / 800;
@@ -177,7 +190,10 @@ test.describe("on a phone, by touch", () => {
         else await touch(80 + ((digit - 1) % 3) * 120 + 50, 590 + Math.floor((digit - 1) / 3) * 74 + 27);
         await page.waitForFunction((n) => (window as any).__assessment._trialIndex > n, s.count);
       }
-      const trials = await results(page);
+      await expect(page.getByText("Assessment Complete")).toBeVisible({ timeout: 20_000 });
+      expect(data.settings.keypad).toBe(keypad);
+      const trials = data.trials;
+      expect(trials.every((t: any) => t.keypad === keypad)).toBe(true);
       expect(trials.map((t: any) => t.response_digit).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
       expect(trials.every((t: any) => t.correct)).toBe(true);
     });

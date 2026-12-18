@@ -128,6 +128,10 @@ export class Dsst extends Game {
           description: "performance.now() when the symbol became the current one",
         },
         response_timestamp: { type: "number", description: "performance.now() at the response" },
+        duration_seconds: { type: "number", description: "Setting used: length of the timed block in seconds" },
+        randomize_key: { type: "boolean", description: "Setting used: whether the test key was drawn at random" },
+        keypad: { type: "string", description: "Setting used: digit button layout, 'row' or 'grid'" },
+        show_tutorial: { type: "boolean", description: "Setting used: whether instructions and practice were shown" },
         elapsed_test_time_ms: {
           type: "number",
           description: "Time since the first symbol of the session was shown in ms",
@@ -179,6 +183,12 @@ export class Dsst extends Game {
     this._buildCountdownScene();
     this._buildTaskScene();
     this._buildEndScene();
+  }
+
+  /** The parameter values this session runs with, defaults included. */
+  settings() {
+    const names = ["duration_seconds", "randomize_key", "keypad", "show_tutorial"];
+    return Object.fromEntries(names.map((name) => [name, this.getParameter(name)]));
   }
 
   // ---------- scenes ----------
@@ -420,6 +430,7 @@ export class Dsst extends Game {
     this.addTrialData("block_time_ms", Math.round(blockTime));
     this.addTrialData("stimulus_onset_timestamp", this._onset);
     this.addTrialData("response_timestamp", now);
+    for (const [name, value] of Object.entries(this.settings())) this.addTrialData(name, value);
     this.addTrialData("elapsed_test_time_ms", Math.round(now - this._sessionStart));
     this.trialComplete();
 

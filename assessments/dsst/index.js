@@ -78,7 +78,10 @@ if (lightEnabled) {
 
 const allTrialData = [];
 
-/** DSST outcome: correct responses in the timed block (practice is excluded). */
+// The link's parameters as written, except the two that only serve the upload
+const { token: _token, callback_url: _callbackUrl, ...urlParameters } = Object.fromEntries(params);
+
+/** DSST outcome: correct responses in the timed block (practice is excluded), and how the task was set up. */
 function scoreTest() {
   const test = allTrialData.filter((t) => t.block === "test");
   const nCorrect = test.filter((t) => t.correct).length;
@@ -86,7 +89,8 @@ function scoreTest() {
     n_correct: nCorrect,
     n_responses: test.length,
     n_errors: test.length - nCorrect,
-    test_duration_s: assessment.getParameter("duration_seconds"),
+    settings: assessment.settings(),
+    url_parameters: urlParameters,
   };
 }
 
