@@ -1834,6 +1834,34 @@ class SymbolSearch extends Game {
           width: 255,
           url: "images/gameImageOutlinedCards.png",
           localize: true
+        }, {
+          imageName: "gameImageTop2",
+          height: 340,
+          width: 255,
+          url: "images/gameImageTop2.png",
+          localize: true,
+          lazy: true
+        }, {
+          imageName: "gameImageTop4",
+          height: 340,
+          width: 255,
+          url: "images/gameImageTop4.png",
+          localize: true,
+          lazy: true
+        }, {
+          imageName: "gameImageOutlinedCardsTop2",
+          height: 340,
+          width: 255,
+          url: "images/gameImageOutlinedCardsTop2.png",
+          localize: true,
+          lazy: true
+        }, {
+          imageName: "gameImageOutlinedCardsTop4",
+          height: 340,
+          width: 255,
+          url: "images/gameImageOutlinedCardsTop4.png",
+          localize: true,
+          lazy: true
         },
         {
           imageName: "stopwatchImage",
@@ -2073,6 +2101,9 @@ class SymbolSearch extends Game {
           easing: Easings.sinusoidalInOut
         })
       };
+      // Intro pictures follow the task design: 2 and 4 top cards have their own images.
+      const introTopPairs = game.getParameter("number_of_top_pairs");
+      const introImageSuffix = introTopPairs === 2 || introTopPairs === 4 ? `Top${introTopPairs}` : "";
       switch (game.getParameter("instruction_type")) {
         case "short": {
           instructionsScenes = Instructions.create({
@@ -2101,7 +2132,7 @@ class SymbolSearch extends Game {
               {
                 title: "INSTRUCTIONS_TITLE",
                 text: "INSTRUCTIONS_TEXT_PAGE_1",
-                imageName: "gameImage",
+                imageName: "gameImage" + introImageSuffix,
                 imageAboveText: false,
                 imageMarginTop: 12,
                 textFontSize: 24,
@@ -2112,7 +2143,7 @@ class SymbolSearch extends Game {
               {
                 title: "INSTRUCTIONS_TITLE",
                 text: "INSTRUCTIONS_TEXT_PAGE_2",
-                imageName: "gameImageOutlinedCards",
+                imageName: "gameImageOutlinedCards" + introImageSuffix,
                 imageAboveText: false,
                 imageMarginTop: 12,
                 textFontSize: 24,
