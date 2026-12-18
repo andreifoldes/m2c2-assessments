@@ -53,7 +53,9 @@ jobs:
             || { echo "::error::qualtrics/qsf-generator.html is stale. Run 'npm run qualtrics:build' and commit it."; exit 1; }
 
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.58 does not support the Ubuntu release that
+    # ubuntu-latest now points to.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
