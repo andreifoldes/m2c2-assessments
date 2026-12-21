@@ -16,6 +16,7 @@ const debugMode = !token || !callbackUrl;
 const paramOverrides = {};
 for (const key of [
   "max_duration_seconds",
+  "min_duration_seconds",
   "min_isi_ms",
   "max_isi_ms",
   "lapse_threshold_ms",

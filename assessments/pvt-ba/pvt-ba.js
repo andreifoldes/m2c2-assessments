@@ -42,6 +42,12 @@ export class PvtBa extends Game {
         type: "number",
         description: "Maximum test duration in seconds",
       },
+      min_duration_seconds: {
+        default: 0,
+        type: "number",
+        description:
+          "Minimum test duration in seconds, before which the test cannot stop early. Set it to max_duration_seconds for a fixed-length test.",
+      },
       min_isi_ms: {
         default: 1000,
         type: "number",
@@ -1075,14 +1081,9 @@ export class PvtBa extends Game {
    *   display (part of the ISI per the paper). 0 for the first trial.
    */
   _beginTrial(feedbackConsumedMs = 0) {
+    // The time limit is applied in _recordTrial, so that whichever trial
+    // ends the test also carries the classification.
     if (this._testEnded) return;
-
-    const maxDuration = this.getParameter("max_duration_seconds") * 1000;
-    const elapsed = Timer.now() - this._testStartTime;
-    if (elapsed >= maxDuration) {
-      this._endTest();
-      return;
-    }
 
     this._stimulusActive = false;
     this._waitingForISI = true;
@@ -1233,13 +1234,25 @@ export class PvtBa extends Game {
       isLapse = true;
     }
 
+    const maxDuration = this.getParameter("max_duration_seconds") * 1000;
+    const minDuration =
+      (Number(this.getParameter("min_duration_seconds")) || 0) * 1000;
+
     const isLpfs = isFalseStart || isLapse;
-    this._algorithm.update(isLpfs, timeBin);
+    // No early decision before the minimum. At the maximum the LpFS count
+    // decides, which also covers a minimum set at or above the maximum.
+    this._algorithm.update(
+      isLpfs,
+      timeBin,
+      elapsed >= minDuration && elapsed < maxDuration,
+    );
     const posteriors = this._algorithm.getPosteriors();
 
+    // The feedback counts towards the test time, so a response this close to
+    // the limit is the last one.
     const isFinal =
       this._algorithm.shouldStop() ||
-      elapsed >= this.getParameter("max_duration_seconds") * 1000;
+      elapsed + this.getParameter("feedback_duration_ms") >= maxDuration;
 
     this.addTrialData("trial_index", this.trialIndex);
     this.addTrialData("rt_ms", rtValue);

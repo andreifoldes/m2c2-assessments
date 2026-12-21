@@ -73,8 +73,10 @@ export class AdaptiveAlgorithm {
    *
    * @param {boolean} isLpfs - whether this trial was a lapse or false start
    * @param {number} timeBin - 0-based time bin index (0-5), clamped to 5
+   * @param {boolean} canStop - false while the test must keep running; the
+   *   posteriors are still updated, but no decision is taken
    */
-  update(isLpfs, timeBin) {
+  update(isLpfs, timeBin, canStop = true) {
     if (this._stopped) return;
 
     this.trialCount++;
@@ -83,15 +85,11 @@ export class AdaptiveAlgorithm {
     const bin = Math.min(Math.max(timeBin, 0), 5);
     const lr = LIKELIHOOD_RATIOS[bin][isLpfs ? "lpfs" : "nonLpfs"];
 
-    // Equations 1-2: odds-form Bayesian update for HIGH
-    const priorOddsHigh = this.posteriors.HIGH / (1 - this.posteriors.HIGH);
-    const postOddsHigh = priorOddsHigh * lr.HIGH;
-    this.posteriors.HIGH = postOddsHigh / (1 + postOddsHigh);
-
-    // Equations 1-2: odds-form Bayesian update for LOW
-    const priorOddsLow = this.posteriors.LOW / (1 - this.posteriors.LOW);
-    const postOddsLow = priorOddsLow * lr.LOW;
-    this.posteriors.LOW = postOddsLow / (1 + postOddsLow);
+    // Equations 1-2 in one step. The same result as going through the odds,
+    // but still defined when a long run has pushed a posterior to 0 or 1.
+    const posterior = (prior, ratio) => (prior * ratio) / (prior * ratio + (1 - prior));
+    this.posteriors.HIGH = posterior(this.posteriors.HIGH, lr.HIGH);
+    this.posteriors.LOW = posterior(this.posteriors.LOW, lr.LOW);
 
     // Equation 3: MEDIUM is the residual
     this.posteriors.MEDIUM = Math.max(
@@ -109,13 +107,17 @@ export class AdaptiveAlgorithm {
       }
     }
 
-    // If cumulative LpFS > 16, immediately classify LOW
+    // If cumulative LpFS > 16, the result can only be LOW
     if (this.lpfsCount > 16) {
-      this._classification = Classification.LOW;
       this.posteriors = { HIGH: 0, MEDIUM: 0, LOW: 1 };
-      this._stopped = true;
+      if (canStop) {
+        this._classification = Classification.LOW;
+        this._stopped = true;
+      }
       return;
     }
+
+    if (!canStop) return;
 
     // Check decision threshold
     for (const cat of [
