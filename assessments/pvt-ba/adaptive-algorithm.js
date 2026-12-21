@@ -27,24 +27,26 @@ export const Classification = Object.freeze({
  * LR > 1 means the event is more likely under that category.
  * LR < 1 means the event is less likely under that category.
  *
- * From the paper's Results:
+ * The paper gives these only as a plot. The values were measured from the
+ * vector markers of Figure 1 in the published PDF (log axis fitted to its
+ * gridlines). They span the ranges stated in the Results:
  *   - LpFS increased LOW likelihood 3-5x, decreased HIGH by 75-85%
  *   - Non-LpFS decreased LOW likelihood by 22-43%, increased HIGH by 22-40%
  *   - LRs during first 30s were closer to 1 (less informative)
  */
-const LIKELIHOOD_RATIOS = [
+export const LIKELIHOOD_RATIOS = [
   // 0-30s (bin 0) — less informative early on
-  { lpfs: { HIGH: 0.25, LOW: 3.00 }, nonLpfs: { HIGH: 1.22, LOW: 0.78 } },
+  { lpfs: { HIGH: 0.246, LOW: 3.090 }, nonLpfs: { HIGH: 1.220, LOW: 0.776 } },
   // 30-60s (bin 1)
-  { lpfs: { HIGH: 0.18, LOW: 3.80 }, nonLpfs: { HIGH: 1.30, LOW: 0.68 } },
+  { lpfs: { HIGH: 0.161, LOW: 4.436 }, nonLpfs: { HIGH: 1.369, LOW: 0.615 } },
   // 60-90s (bin 2)
-  { lpfs: { HIGH: 0.15, LOW: 4.20 }, nonLpfs: { HIGH: 1.35, LOW: 0.62 } },
+  { lpfs: { HIGH: 0.167, LOW: 4.365 }, nonLpfs: { HIGH: 1.403, LOW: 0.586 } },
   // 90-120s (bin 3)
-  { lpfs: { HIGH: 0.15, LOW: 4.50 }, nonLpfs: { HIGH: 1.38, LOW: 0.58 } },
+  { lpfs: { HIGH: 0.163, LOW: 4.215 }, nonLpfs: { HIGH: 1.349, LOW: 0.639 } },
   // 120-150s (bin 4)
-  { lpfs: { HIGH: 0.15, LOW: 4.80 }, nonLpfs: { HIGH: 1.40, LOW: 0.57 } },
+  { lpfs: { HIGH: 0.165, LOW: 4.419 }, nonLpfs: { HIGH: 1.386, LOW: 0.594 } },
   // 150-180s (bin 5)
-  { lpfs: { HIGH: 0.15, LOW: 5.00 }, nonLpfs: { HIGH: 1.40, LOW: 0.57 } },
+  { lpfs: { HIGH: 0.144, LOW: 4.921 }, nonLpfs: { HIGH: 1.397, LOW: 0.574 } },
 ];
 
 export class AdaptiveAlgorithm {

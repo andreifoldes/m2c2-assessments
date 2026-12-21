@@ -1,5 +1,5 @@
 import { Session } from "@m2c2kit/session";
-import { PvtBa } from "./pvt-ba.js?v=6";
+import { PvtBa } from "./pvt-ba.js?v=7";
 let webcamModule = null;
 let webgazerModule = null;
 let ambientLightModule = null;

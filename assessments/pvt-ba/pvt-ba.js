@@ -12,7 +12,7 @@ import {
   Transition,
   Easings,
 } from "@m2c2kit/core";
-import { AdaptiveAlgorithm, Classification } from "./adaptive-algorithm.js";
+import { AdaptiveAlgorithm, Classification } from "./adaptive-algorithm.js?v=7";
 
 // m2c2kit standard palette (light background)
 const SCENE_BG = [255, 255, 255, 1];
@@ -101,7 +101,8 @@ export class PvtBa extends Game {
       name: "PVT-BA",
       id: "pvt-ba",
       publishUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      version: "1.0.0",
+      // 1.0.1: likelihood ratios corrected to Figure 1 of Basner 2022
+      version: "1.0.1",
       shortDescription:
         "Adaptive Psychomotor Vigilance Test measuring sustained attention and reaction time",
       width: GAME_WIDTH,
