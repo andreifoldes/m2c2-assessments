@@ -48,6 +48,7 @@ An adaptive Psychomotor Vigilance Test that measures sustained attention and rea
 | `token` | string | — | Authentication token. When absent (along with `callback_url`), the assessment runs in debug mode and displays results on-screen. |
 | `callback_url` | string | — | URL to POST results to when the assessment ends. |
 | `max_duration_seconds` | number | `180` | Maximum test duration in seconds. |
+| `min_duration_seconds` | number | `0` | The test cannot stop early before this many seconds. Set it to `max_duration_seconds` (e.g. `180`) for a fixed-length test. |
 | `min_isi_ms` | number | `1000` | Minimum inter-stimulus interval in ms. |
 | `max_isi_ms` | number | `4000` | Maximum inter-stimulus interval in ms. |
 | `lapse_threshold_ms` | number | `355` | Reaction time at or above this value is classified as a lapse (ms). |
@@ -64,7 +65,7 @@ An adaptive Psychomotor Vigilance Test that measures sustained attention and rea
 - Each trial is classified as a **lapse** (RT >= 355 ms or no response), a **false start** (RT < 100 ms or tap before stimulus), or a **valid response**.
 - Lapses and false starts are combined into a single **LpFS** (Lapses + False Starts) count.
 - Bayesian posterior probabilities for HIGH, MEDIUM, and LOW vigilance are updated after every trial using likelihood ratios from 30-second time bins.
-- The test ends early when any posterior exceeds the decision threshold (default 0.99619), or when cumulative LpFS > 16 (immediate LOW classification).
+- The test ends early when any posterior exceeds the decision threshold (default 0.99619), or when cumulative LpFS > 16 (immediate LOW classification). Neither rule ends the test before `min_duration_seconds`.
 - If cumulative LpFS > 6, the HIGH category is eliminated and probability is redistributed across MEDIUM and LOW.
 - If the algorithm has not reached a decision by the maximum duration, the final classification is based on cumulative LpFS count: 0–6 = HIGH, 7–16 = MEDIUM, >16 = LOW.
 

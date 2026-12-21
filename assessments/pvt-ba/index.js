@@ -1,5 +1,5 @@
 import { Session } from "@m2c2kit/session";
-import { PvtBa } from "./pvt-ba.js?v=6";
+import { PvtBa } from "./pvt-ba.js?v=7";
 let webcamModule = null;
 let webgazerModule = null;
 let ambientLightModule = null;
@@ -16,6 +16,7 @@ const debugMode = !token || !callbackUrl;
 const paramOverrides = {};
 for (const key of [
   "max_duration_seconds",
+  "min_duration_seconds",
   "min_isi_ms",
   "max_isi_ms",
   "lapse_threshold_ms",

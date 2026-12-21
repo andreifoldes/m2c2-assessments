@@ -51,7 +51,7 @@ export default {
     },
     {
       name: "pvt-ba",
-      versions: "1.0.0",
+      versions: ">=1.0.0",
       parameters: {
         max_duration_seconds: 180,
         show_quit_button: false,

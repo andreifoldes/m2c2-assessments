@@ -12,7 +12,7 @@ import {
   Transition,
   Easings,
 } from "@m2c2kit/core";
-import { AdaptiveAlgorithm, Classification } from "./adaptive-algorithm.js";
+import { AdaptiveAlgorithm, Classification } from "./adaptive-algorithm.js?v=7";
 
 // m2c2kit standard palette (light background)
 const SCENE_BG = [255, 255, 255, 1];
@@ -41,6 +41,12 @@ export class PvtBa extends Game {
         default: 180,
         type: "number",
         description: "Maximum test duration in seconds",
+      },
+      min_duration_seconds: {
+        default: 0,
+        type: "number",
+        description:
+          "Minimum test duration in seconds, before which the test cannot stop early. Set it to max_duration_seconds for a fixed-length test.",
       },
       min_isi_ms: {
         default: 1000,
@@ -101,7 +107,8 @@ export class PvtBa extends Game {
       name: "PVT-BA",
       id: "pvt-ba",
       publishUuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      version: "1.0.0",
+      // 1.0.1: likelihood ratios corrected to Figure 1 of Basner 2022
+      version: "1.0.1",
       shortDescription:
         "Adaptive Psychomotor Vigilance Test measuring sustained attention and reaction time",
       width: GAME_WIDTH,
@@ -1074,14 +1081,9 @@ export class PvtBa extends Game {
    *   display (part of the ISI per the paper). 0 for the first trial.
    */
   _beginTrial(feedbackConsumedMs = 0) {
+    // The time limit is applied in _recordTrial, so that whichever trial
+    // ends the test also carries the classification.
     if (this._testEnded) return;
-
-    const maxDuration = this.getParameter("max_duration_seconds") * 1000;
-    const elapsed = Timer.now() - this._testStartTime;
-    if (elapsed >= maxDuration) {
-      this._endTest();
-      return;
-    }
 
     this._stimulusActive = false;
     this._waitingForISI = true;
@@ -1232,13 +1234,25 @@ export class PvtBa extends Game {
       isLapse = true;
     }
 
+    const maxDuration = this.getParameter("max_duration_seconds") * 1000;
+    const minDuration =
+      (Number(this.getParameter("min_duration_seconds")) || 0) * 1000;
+
     const isLpfs = isFalseStart || isLapse;
-    this._algorithm.update(isLpfs, timeBin);
+    // No early decision before the minimum. At the maximum the LpFS count
+    // decides, which also covers a minimum set at or above the maximum.
+    this._algorithm.update(
+      isLpfs,
+      timeBin,
+      elapsed >= minDuration && elapsed < maxDuration,
+    );
     const posteriors = this._algorithm.getPosteriors();
 
+    // The feedback counts towards the test time, so a response this close to
+    // the limit is the last one.
     const isFinal =
       this._algorithm.shouldStop() ||
-      elapsed >= this.getParameter("max_duration_seconds") * 1000;
+      elapsed + this.getParameter("feedback_duration_ms") >= maxDuration;
 
     this.addTrialData("trial_index", this.trialIndex);
     this.addTrialData("rt_ms", rtValue);
